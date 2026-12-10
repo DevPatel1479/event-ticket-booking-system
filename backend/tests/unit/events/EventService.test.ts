@@ -309,4 +309,18 @@ describe('EventService', () => {
       expect(eventRepo.delete).not.toHaveBeenCalled();
     });
   });
+
+  describe('addSeats', () => {
+    it('adds a positive whole number of seats to an existing event', async () => {
+      const updatedEvent = { ...sampleEvent, seatsAvailable: 170 };
+      eventRepo.findById.mockResolvedValue(sampleEvent);
+      eventRepo.addSeats.mockResolvedValue(updatedEvent);
+
+      const result = await eventService.addSeats('event-1', 50);
+
+      expect(eventRepo.findById).toHaveBeenCalledWith('event-1');
+      expect(eventRepo.addSeats).toHaveBeenCalledWith('event-1', 50);
+      expect(result).toEqual(updatedEvent);
+    });
+  });
 });
