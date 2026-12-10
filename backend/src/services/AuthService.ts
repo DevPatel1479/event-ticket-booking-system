@@ -60,13 +60,19 @@ export class AuthService {
 
   async login(input: LoginInput): Promise<AuthResult> {
     const email = this.validateAndNormalizeEmail(input?.email);
+    const password = this.requireNonEmptyString(
+      input?.password,
+      'Password is required',
+      false
+    );
+
     const user = await this.userRepository.findByEmail(email);
     if (!user) {
       throw new UnauthorizedError('Invalid email or password');
     }
 
     const isPasswordValid = await this.passwordHasher.compare(
-      input.password,
+      password,
       user.passwordHash
     );
     if (!isPasswordValid) {
