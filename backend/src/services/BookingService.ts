@@ -29,6 +29,13 @@ export class BookingService {
       throw new NotFoundError(`Event with id "${eventId}" not found`);
     }
 
+    const now = new Date();
+    if (event.dateTime <= now) {
+      throw new ValidationError(
+        'Cannot book tickets for an event that has already started'
+      );
+    }
+
     const totalPrice = Math.round(event.ticketPrice * tickets * 100) / 100;
 
     return this.bookingRepository.createBooking({
@@ -36,7 +43,7 @@ export class BookingService {
       eventId,
       tickets,
       totalPrice,
-      bookedAt: new Date(),
+      bookedAt: now,
     });
   }
 }
