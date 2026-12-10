@@ -108,4 +108,52 @@ describe('Bookings Integration (Neon PostgreSQL)', () => {
     // Ensure user2Token is referenced cleanly for upcoming ownership tests
     expect(user2Token).toBeTruthy();
   });
+
+  it('rejects past-event and overbooking requests without modifying seatsAvailable', async () => {
+    const pastCode = `BKG-${suffix}-PAST`;
+    const lowSeatsCode = `BKG-${suffix}-LOW`;
+    createdEventCodes.push(pastCode, lowSeatsCode);
+
+    const [pastEvent, lowSeatsEvent] = await Promise.all([
+      prisma.event.create({
+        data: {
+          eventCode: pastCode,
+          name: 'Past Concert',
+          venue: 'Old Hall',
+          category: 'concert',
+          dateTime: new Date('2020-01-01T18:00:00.000Z'),
+          ticketPrice: 30,
+          seatsAvailable: 10,
+        },
+      }),
+      prisma.event.create({
+        data: {
+          eventCode: lowSeatsCode,
+          name: 'Limited Show',
+          venue: 'Small Stage',
+          category: 'theatre',
+          dateTime: new Date('2028-08-01T19:00:00.000Z'),
+          ticketPrice: 40,
+          seatsAvailable: 2,
+        },
+      }),
+    ]);
+
+    const pastRes = await request(app)
+      .post(`/api/events/${pastEvent.id}/book`)
+      .set('Authorization', `Bearer ${user1Token}`)
+      .send({ tickets: 1 });
+    expect(pastRes.status).toBe(400);
+
+    const overRes = await request(app)
+      .post(`/api/events/${lowSeatsEvent.id}/book`)
+      .set('Authorization', `Bearer ${user1Token}`)
+      .send({ tickets: 3 });
+    expect(overRes.status).toBe(409);
+
+    const unchanged = await prisma.event.findUnique({
+      where: { id: lowSeatsEvent.id },
+    });
+    expect(unchanged?.seatsAvailable).toBe(2);
+  });
 });

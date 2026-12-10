@@ -65,7 +65,7 @@ export class PrismaBookingRepository implements IBookingRepository {
       });
 
       return this.toDomain(created);
-    });
+    }, { maxWait: 10000, timeout: 15000 });
   }
 
   async findByIdWithEvent(id: string): Promise<BookingWithEvent | null> {
@@ -114,7 +114,7 @@ export class PrismaBookingRepository implements IBookingRepository {
       });
 
       return this.toDomain(updatedWithEvent);
-    });
+    }, { maxWait: 10000, timeout: 15000 });
   }
 
   private toDomain(record: PrismaBookingWithEvent): BookingWithEvent {
