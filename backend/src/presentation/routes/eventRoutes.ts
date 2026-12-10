@@ -15,6 +15,7 @@ export function createEventRouter(
 
   router.use(authenticate);
 
+  router.get('/', asyncHandler(controller.listUpcoming));
   router.post('/', requireAdmin, asyncHandler(controller.create));
 
   return router;
