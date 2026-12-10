@@ -177,4 +177,34 @@ describe('Event Routes (HTTP)', () => {
       });
     });
   });
+
+  describe('PUT /api/events/:id', () => {
+    it('updates event for ADMIN and rejects USER (403) or invalid UUID (400)', async () => {
+      const updated = { ...sampleEventResponse, name: 'Summit v2' };
+      eventServiceMock.updateEvent.mockResolvedValue(updated);
+
+      const userRes = await request(app)
+        .put(`/api/events/${sampleEventResponse.id}`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ name: 'Summit v2' });
+      expect(userRes.status).toBe(403);
+
+      const badIdRes = await request(app)
+        .put('/api/events/not-a-uuid')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ name: 'Summit v2' });
+      expect(badIdRes.status).toBe(400);
+
+      const okRes = await request(app)
+        .put(`/api/events/${sampleEventResponse.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ name: 'Summit v2', ticketPrice: 125 });
+      expect(okRes.status).toBe(200);
+      expect(okRes.body).toEqual(updated);
+      expect(eventServiceMock.updateEvent).toHaveBeenCalledWith(
+        sampleEventResponse.id,
+        { name: 'Summit v2', ticketPrice: 125 }
+      );
+    });
+  });
 });
