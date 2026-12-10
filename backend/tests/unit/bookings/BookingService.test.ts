@@ -4,6 +4,7 @@ import { IBookingRepository } from '../../../src/domain/repositories/IBookingRep
 import { IEventRepository } from '../../../src/domain/repositories/IEventRepository';
 import { Event } from '../../../src/domain/entities/Event';
 import { BookingWithEvent } from '../../../src/domain/entities/Booking';
+import { ValidationError } from '../../../src/domain/errors/DomainError';
 
 function createMockBookingRepository() {
   return {
@@ -90,6 +91,21 @@ describe('BookingService', () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it('throws ValidationError when ticket count is not a whole number of at least 1', async () => {
+      await expect(
+        bookingService.bookTickets('user-1', 'event-1', 0)
+      ).rejects.toThrow(ValidationError);
+      await expect(
+        bookingService.bookTickets('user-1', 'event-1', -2)
+      ).rejects.toThrow(ValidationError);
+      await expect(
+        bookingService.bookTickets('user-1', 'event-1', 1.5)
+      ).rejects.toThrow(ValidationError);
+
+      expect(eventRepo.findById).not.toHaveBeenCalled();
+      expect(bookingRepo.createBooking).not.toHaveBeenCalled();
     });
   });
 });
