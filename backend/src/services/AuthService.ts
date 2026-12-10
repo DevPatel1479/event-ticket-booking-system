@@ -14,6 +14,11 @@ export interface RegisterInput {
   password: string;
 }
 
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
 export interface AuthResult {
   token: string;
   user: PublicUser;
@@ -50,6 +55,14 @@ export class AuthService {
     });
 
     return this.buildAuthResult(createdUser);
+  }
+
+  async login(input: LoginInput): Promise<AuthResult> {
+    const email = this.validateAndNormalizeEmail(input?.email);
+    const user = (await this.userRepository.findByEmail(email))!;
+    await this.passwordHasher.compare(input.password, user.passwordHash);
+
+    return this.buildAuthResult(user);
   }
 
   private validateRegistrationInput(input: RegisterInput): RegisterInput {
