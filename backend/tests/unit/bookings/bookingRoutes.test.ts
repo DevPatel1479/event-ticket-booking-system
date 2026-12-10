@@ -109,4 +109,23 @@ describe('Booking Routes (HTTP)', () => {
       expect(bookingServiceMock.bookTickets).not.toHaveBeenCalled();
     });
   });
+
+  describe('GET /api/bookings/me', () => {
+    it('returns 200 with user bookings when authenticated and 401 when unauthenticated', async () => {
+      const unauthRes = await request(app).get('/api/bookings/me');
+      expect(unauthRes.status).toBe(401);
+
+      bookingServiceMock.getUserBookings.mockResolvedValue([
+        sampleBookingResponse,
+      ]);
+
+      const response = await request(app)
+        .get('/api/bookings/me')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual([sampleBookingResponse]);
+      expect(bookingServiceMock.getUserBookings).toHaveBeenCalledWith('user-1');
+    });
+  });
 });
