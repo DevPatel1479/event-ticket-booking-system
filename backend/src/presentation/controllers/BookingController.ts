@@ -1,0 +1,26 @@
+import { Request, Response } from 'express';
+import { BookingService } from '../../services/BookingService';
+import { UnauthorizedError } from '../../domain/errors/DomainError';
+import { bookTicketsSchema } from '../validators/bookingValidators';
+import { eventIdParamSchema } from '../validators/eventValidators';
+
+/**
+ * HTTP controller adapting booking endpoints to BookingService use cases.
+ */
+export class BookingController {
+  constructor(private readonly bookingService: BookingService) {}
+
+  book = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user) {
+      throw new UnauthorizedError();
+    }
+    const { id: eventId } = eventIdParamSchema.parse(req.params);
+    const { tickets } = bookTicketsSchema.parse(req.body);
+    const booking = await this.bookingService.bookTickets(
+      req.user.userId,
+      eventId,
+      tickets
+    );
+    res.status(201).json(booking);
+  };
+}
