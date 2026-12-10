@@ -3,6 +3,14 @@ import { z } from 'zod';
 const emptyStringToUndefined = (value: unknown) =>
   typeof value === 'string' && value.trim() === '' ? undefined : value;
 
+const normalizeEndDateInput = (value: unknown) => {
+  const cleaned = emptyStringToUndefined(value);
+  if (typeof cleaned === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(cleaned.trim())) {
+    return `${cleaned.trim()}T23:59:59.999Z`;
+  }
+  return cleaned;
+};
+
 const requiredText = (message: string) =>
   z.string({ required_error: message }).trim().min(1, message);
 
@@ -37,7 +45,7 @@ export const searchEventsQuerySchema = z.object({
     z.coerce.date({ invalid_type_error: 'Invalid startDate' }).optional()
   ),
   endDate: z.preprocess(
-    emptyStringToUndefined,
+    normalizeEndDateInput,
     z.coerce.date({ invalid_type_error: 'Invalid endDate' }).optional()
   ),
   minPrice: z.preprocess(
