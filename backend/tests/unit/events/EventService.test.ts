@@ -140,5 +140,21 @@ describe('EventService', () => {
 
       expect(eventRepo.create).not.toHaveBeenCalled();
     });
+
+    it('throws ValidationError when dateTime is invalid', async () => {
+      await expect(
+        eventService.createEvent({
+          eventCode: 'CONF-2027',
+          name: 'Tech Summit 2027',
+          venue: 'Grand Hall',
+          category: 'conference',
+          dateTime: new Date('invalid-date'),
+          ticketPrice: 99.5,
+          seatsAvailable: 120,
+        })
+      ).rejects.toThrow(ValidationError);
+
+      expect(eventRepo.create).not.toHaveBeenCalled();
+    });
   });
 });
