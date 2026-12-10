@@ -29,10 +29,15 @@ import { createEventRouter } from './routes/eventRoutes';
 export function createApp(): Express {
   const app = express();
 
+  const corsOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.use(helmet());
   app.use(
     cors({
-      origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+      origin: corsOrigins.length === 1 ? corsOrigins[0] : corsOrigins,
     })
   );
   app.use(express.json());
@@ -60,6 +65,9 @@ export function createApp(): Express {
   const eventController = new EventController(eventService);
   const bookingController = new BookingController(bookingService);
 
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
+  });
   app.use('/api/auth', createAuthRouter(authController));
   app.use('/api/events', createEventRouter(eventController, authenticate));
   app.use(
@@ -67,6 +75,14 @@ export function createApp(): Express {
     createEventBookingRouter(bookingController, authenticate)
   );
   app.use('/api/bookings', createBookingRouter(bookingController, authenticate));
+  app.use((_req, res) => {
+    res.status(404).json({
+      error: {
+        code: 'NOT_FOUND',
+        message: 'Route not found',
+      },
+    });
+  });
   app.use(errorHandler);
 
   return app;
