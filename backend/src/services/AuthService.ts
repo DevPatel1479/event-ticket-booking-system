@@ -59,7 +59,7 @@ export class AuthService {
     if (!this.isValidEmail(email)) {
       throw new ValidationError('A valid email address is required');
     }
-    if (input.password.length < 6) {
+    if (!input.password.trim() || input.password.length < 6) {
       throw new ValidationError('Password must be at least 6 characters long');
     }
 
