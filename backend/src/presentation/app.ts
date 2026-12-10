@@ -2,13 +2,18 @@ import express, { Express } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { prisma } from '../infrastructure/db/prismaClient';
+import { PrismaEventRepository } from '../infrastructure/repositories/PrismaEventRepository';
 import { PrismaUserRepository } from '../infrastructure/repositories/PrismaUserRepository';
 import { BcryptPasswordHasher } from '../infrastructure/security/BcryptPasswordHasher';
 import { JwtTokenService } from '../infrastructure/security/JwtTokenService';
 import { AuthService } from '../services/AuthService';
+import { EventService } from '../services/EventService';
 import { AuthController } from './controllers/AuthController';
+import { EventController } from './controllers/EventController';
+import { createAuthenticateMiddleware } from './middlewares/authMiddleware';
 import { errorHandler } from './middlewares/errorHandler';
 import { createAuthRouter } from './routes/authRoutes';
+import { createEventRouter } from './routes/eventRoutes';
 
 /**
  * Express application composition root.
@@ -30,17 +35,23 @@ export function createApp(): Express {
     '1d') as import('jsonwebtoken').SignOptions['expiresIn'];
 
   const userRepository = new PrismaUserRepository(prisma);
+  const eventRepository = new PrismaEventRepository(prisma);
   const passwordHasher = new BcryptPasswordHasher();
   const tokenService = new JwtTokenService(jwtSecret, jwtExpiresIn);
+  const authenticate = createAuthenticateMiddleware(tokenService);
 
   const authService = new AuthService(
     userRepository,
     passwordHasher,
     tokenService
   );
+  const eventService = new EventService(eventRepository);
+
   const authController = new AuthController(authService);
+  const eventController = new EventController(eventService);
 
   app.use('/api/auth', createAuthRouter(authController));
+  app.use('/api/events', createEventRouter(eventController, authenticate));
   app.use(errorHandler);
 
   return app;
