@@ -23,4 +23,12 @@ export class BookingController {
     );
     res.status(201).json(booking);
   };
+
+  getMyBookings = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user) {
+      throw new UnauthorizedError();
+    }
+    const bookings = await this.bookingService.getUserBookings(req.user.userId);
+    res.status(200).json(bookings);
+  };
 }

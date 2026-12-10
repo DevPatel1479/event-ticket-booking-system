@@ -19,10 +19,11 @@ export function createEventBookingRouter(
  * User booking endpoints mounted under /api/bookings.
  */
 export function createBookingRouter(
-  _controller: BookingController,
+  controller: BookingController,
   authenticate: RequestHandler
 ): Router {
   const router = Router();
   router.use(authenticate);
+  router.get('/me', asyncHandler(controller.getMyBookings));
   return router;
 }
