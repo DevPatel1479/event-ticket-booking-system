@@ -145,5 +145,15 @@ describe('AuthService', () => {
         })
       ).rejects.toThrow(ValidationError);
     });
+
+    it('throws ValidationError if password contains only whitespace', async () => {
+      await expect(
+        authService.register({
+          name: 'Alice',
+          email: 'alice@example.com',
+          password: '      ',
+        })
+      ).rejects.toThrow(ValidationError);
+    });
   });
 });
