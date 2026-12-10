@@ -1,5 +1,9 @@
 import { BookingWithEvent } from '../domain/entities/Booking';
-import { NotFoundError, ValidationError } from '../domain/errors/DomainError';
+import {
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from '../domain/errors/DomainError';
 import { IBookingRepository } from '../domain/repositories/IBookingRepository';
 import { IEventRepository } from '../domain/repositories/IEventRepository';
 
@@ -33,6 +37,12 @@ export class BookingService {
     if (event.dateTime <= now) {
       throw new ValidationError(
         'Cannot book tickets for an event that has already started'
+      );
+    }
+
+    if (tickets > event.seatsAvailable) {
+      throw new ConflictError(
+        `Only ${event.seatsAvailable} seat(s) available for this event`
       );
     }
 
