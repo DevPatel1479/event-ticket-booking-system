@@ -246,5 +246,19 @@ describe('AuthService', () => {
       expect(passwordHasher.compare).not.toHaveBeenCalled();
       expect(tokenService.sign).not.toHaveBeenCalled();
     });
+
+    it('throws UnauthorizedError when password does not match', async () => {
+      userRepo.findByEmail.mockResolvedValue(sampleUser);
+      passwordHasher.compare.mockResolvedValue(false);
+
+      await expect(
+        authService.login({
+          email: 'alice@example.com',
+          password: 'WrongPassword123!',
+        })
+      ).rejects.toThrow(UnauthorizedError);
+
+      expect(tokenService.sign).not.toHaveBeenCalled();
+    });
   });
 });
