@@ -233,5 +233,18 @@ describe('BookingService', () => {
 
       expect(bookingRepo.cancelBooking).not.toHaveBeenCalled();
     });
+
+    it('throws ConflictError when attempting to cancel an already cancelled booking', async () => {
+      bookingRepo.findByIdWithEvent.mockResolvedValue({
+        ...confirmedBooking,
+        status: 'CANCELLED',
+      });
+
+      await expect(
+        bookingService.cancelBooking('user-1', 'booking-1')
+      ).rejects.toThrow(ConflictError);
+
+      expect(bookingRepo.cancelBooking).not.toHaveBeenCalled();
+    });
   });
 });
