@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { UserRole } from '../../domain/entities/User';
-import { UnauthorizedError } from '../../domain/errors/DomainError';
+import { ForbiddenError, UnauthorizedError } from '../../domain/errors/DomainError';
 import { AuthTokenPayload, ITokenService } from '../../domain/security/ITokenService';
 
 declare global {
@@ -42,8 +42,18 @@ export function createAuthenticateMiddleware(tokenService: ITokenService) {
 /**
  * Authorization middleware restricting access to users with the required role.
  */
-export function requireRole(_role: UserRole) {
-  return (_req: Request, _res: Response, next: NextFunction): void => {
+export function requireRole(role: UserRole) {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    if (!req.user) {
+      next(new UnauthorizedError());
+      return;
+    }
+
+    if (req.user.role !== role) {
+      next(new ForbiddenError('Insufficient permissions for this resource'));
+      return;
+    }
+
     next();
   };
 }
