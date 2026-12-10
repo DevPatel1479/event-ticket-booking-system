@@ -246,5 +246,28 @@ describe('BookingService', () => {
 
       expect(bookingRepo.cancelBooking).not.toHaveBeenCalled();
     });
+
+    it('throws ValidationError when cancelling after the event has already started', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2027-06-15T18:00:00.000Z'));
+
+      try {
+        bookingRepo.findByIdWithEvent.mockResolvedValue({
+          ...confirmedBooking,
+          event: {
+            ...upcomingEvent,
+            dateTime: new Date('2027-06-15T18:00:00.000Z'),
+          },
+        });
+
+        await expect(
+          bookingService.cancelBooking('user-1', 'booking-1')
+        ).rejects.toThrow(ValidationError);
+
+        expect(bookingRepo.cancelBooking).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });
