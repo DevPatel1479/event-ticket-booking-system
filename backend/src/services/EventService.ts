@@ -26,6 +26,13 @@ export class EventService {
       'Category is required'
     ).toLowerCase();
 
+    if (typeof input.ticketPrice !== 'number' || !Number.isFinite(input.ticketPrice) || input.ticketPrice < 0) {
+      throw new ValidationError('Ticket price must be a non-negative number');
+    }
+    if (!Number.isInteger(input.seatsAvailable) || input.seatsAvailable < 0) {
+      throw new ValidationError('Seats available must be a non-negative whole number');
+    }
+
     const existing = await this.eventRepository.findByEventCode(eventCode);
     if (existing) {
       throw new ConflictError(`Event with code "${eventCode}" already exists`);
