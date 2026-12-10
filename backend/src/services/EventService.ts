@@ -1,4 +1,5 @@
 import { Event } from '../domain/entities/Event';
+import { ConflictError } from '../domain/errors/DomainError';
 import {
   CreateEventData,
   IEventRepository,
@@ -15,7 +16,12 @@ export class EventService {
 
   async createEvent(input: CreateEventInput): Promise<Event> {
     const normalizedCode = input.eventCode.trim().toUpperCase();
-    await this.eventRepository.findByEventCode(normalizedCode);
+    const existing = await this.eventRepository.findByEventCode(normalizedCode);
+    if (existing) {
+      throw new ConflictError(
+        `Event with code "${normalizedCode}" already exists`
+      );
+    }
 
     return this.eventRepository.create({
       eventCode: normalizedCode,
