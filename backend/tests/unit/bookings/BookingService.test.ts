@@ -155,4 +155,27 @@ describe('BookingService', () => {
       expect(bookingRepo.createBooking).not.toHaveBeenCalled();
     });
   });
+
+  describe('getUserBookings', () => {
+    it('returns bookings belonging to the authenticated user', async () => {
+      const bookings: BookingWithEvent[] = [
+        {
+          id: 'booking-1',
+          userId: 'user-1',
+          eventId: 'event-1',
+          tickets: 2,
+          totalPrice: 99.98,
+          status: 'CONFIRMED',
+          bookedAt: new Date('2026-12-11T12:00:00.000Z'),
+          event: upcomingEvent,
+        },
+      ];
+      bookingRepo.findByUserId.mockResolvedValue(bookings);
+
+      const result = await bookingService.getUserBookings('user-1');
+
+      expect(bookingRepo.findByUserId).toHaveBeenCalledWith('user-1');
+      expect(result).toEqual(bookings);
+    });
+  });
 });
