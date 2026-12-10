@@ -23,11 +23,7 @@ export class BookingService {
     eventId: string,
     tickets: number
   ): Promise<BookingWithEvent> {
-    if (typeof tickets !== 'number' || !Number.isInteger(tickets) || tickets < 1) {
-      throw new ValidationError(
-        'Number of tickets must be a whole number of at least 1'
-      );
-    }
+    const validTickets = this.validateTicketCount(tickets);
 
     const event = await this.eventRepository.findById(eventId);
     if (!event) {
@@ -35,25 +31,23 @@ export class BookingService {
     }
 
     const now = new Date();
-    if (event.dateTime <= now) {
-      throw new ValidationError(
-        'Cannot book tickets for an event that has already started'
-      );
-    }
+    this.ensureEventNotStarted(
+      event.dateTime,
+      now,
+      'Cannot book tickets for an event that has already started'
+    );
 
-    if (tickets > event.seatsAvailable) {
+    if (validTickets > event.seatsAvailable) {
       throw new ConflictError(
         `Only ${event.seatsAvailable} seat(s) available for this event`
       );
     }
 
-    const totalPrice = Math.round(event.ticketPrice * tickets * 100) / 100;
-
     return this.bookingRepository.createBooking({
       userId,
       eventId,
-      tickets,
-      totalPrice,
+      tickets: validTickets,
+      totalPrice: this.calculateTotalPrice(event.ticketPrice, validTickets),
       bookedAt: now,
     });
   }
@@ -79,12 +73,35 @@ export class BookingService {
       throw new ConflictError('Booking is already cancelled');
     }
 
-    if (booking.event.dateTime <= new Date()) {
-      throw new ValidationError(
-        'Cannot cancel a booking after the event has started'
-      );
-    }
+    this.ensureEventNotStarted(
+      booking.event.dateTime,
+      new Date(),
+      'Cannot cancel a booking after the event has started'
+    );
 
     return this.bookingRepository.cancelBooking(bookingId);
+  }
+
+  private validateTicketCount(tickets: unknown): number {
+    if (typeof tickets !== 'number' || !Number.isInteger(tickets) || tickets < 1) {
+      throw new ValidationError(
+        'Number of tickets must be a whole number of at least 1'
+      );
+    }
+    return tickets;
+  }
+
+  private ensureEventNotStarted(
+    eventDateTime: Date,
+    now: Date,
+    errorMessage: string
+  ): void {
+    if (eventDateTime <= now) {
+      throw new ValidationError(errorMessage);
+    }
+  }
+
+  private calculateTotalPrice(ticketPrice: number, tickets: number): number {
+    return Math.round(ticketPrice * tickets * 100) / 100;
   }
 }
