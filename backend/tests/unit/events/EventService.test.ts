@@ -197,5 +197,17 @@ describe('EventService', () => {
 
       expect(eventRepo.search).not.toHaveBeenCalled();
     });
+
+    it('throws ValidationError when search prices are negative or dates are invalid', async () => {
+      await expect(
+        eventService.searchEvents({ minPrice: -5 })
+      ).rejects.toThrow(ValidationError);
+
+      await expect(
+        eventService.searchEvents({ startDate: new Date('invalid-date') })
+      ).rejects.toThrow(ValidationError);
+
+      expect(eventRepo.search).not.toHaveBeenCalled();
+    });
   });
 });
