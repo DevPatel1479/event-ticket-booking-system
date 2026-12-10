@@ -1,0 +1,111 @@
+import 'dotenv/config';
+import request from 'supertest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { createApp } from '../../src/presentation/app';
+import { prisma } from '../../src/infrastructure/db/prismaClient';
+import { JwtTokenService } from '../../src/infrastructure/security/JwtTokenService';
+
+describe('Bookings Integration (Neon PostgreSQL)', () => {
+  const app = createApp();
+  const suffix = Date.now();
+  const user1Email = `bkg-user1-${suffix}@example.com`;
+  const user2Email = `bkg-user2-${suffix}@example.com`;
+  const createdEventCodes: string[] = [];
+
+  let user1Id = '';
+  let user1Token = '';
+  let user2Token = '';
+
+  beforeAll(async () => {
+    await prisma.$connect();
+
+    const [u1, u2] = await Promise.all([
+      prisma.user.create({
+        data: {
+          name: 'Booking User One',
+          email: user1Email,
+          passwordHash: 'not-used-in-jwt-test',
+          role: 'USER',
+        },
+      }),
+      prisma.user.create({
+        data: {
+          name: 'Booking User Two',
+          email: user2Email,
+          passwordHash: 'not-used-in-jwt-test',
+          role: 'USER',
+        },
+      }),
+    ]);
+
+    user1Id = u1.id;
+    const tokenService = new JwtTokenService(
+      process.env.JWT_SECRET || 'dev-secret-change-me',
+      '1h'
+    );
+    user1Token = tokenService.sign({
+      userId: u1.id,
+      email: u1.email,
+      role: 'USER',
+    });
+    user2Token = tokenService.sign({
+      userId: u2.id,
+      email: u2.email,
+      role: 'USER',
+    });
+  });
+
+  afterAll(async () => {
+    if (createdEventCodes.length > 0) {
+      await prisma.booking.deleteMany({
+        where: { event: { eventCode: { in: createdEventCodes } } },
+      });
+      await prisma.event.deleteMany({
+        where: { eventCode: { in: createdEventCodes } },
+      });
+    }
+    await prisma.user.deleteMany({
+      where: { email: { in: [user1Email, user2Email] } },
+    });
+    await prisma.$disconnect();
+  });
+
+  it('books tickets in PostgreSQL, decrements seatsAvailable, and snapshots totalPrice', async () => {
+    const eventCode = `BKG-${suffix}-1`;
+    createdEventCodes.push(eventCode);
+
+    const event = await prisma.event.create({
+      data: {
+        eventCode,
+        name: 'Neon Tech Conf',
+        venue: 'Grand Arena',
+        category: 'conference',
+        dateTime: new Date('2028-06-15T18:00:00.000Z'),
+        ticketPrice: 49.99,
+        seatsAvailable: 10,
+      },
+    });
+
+    const res = await request(app)
+      .post(`/api/events/${event.id}/book`)
+      .set('Authorization', `Bearer ${user1Token}`)
+      .send({ tickets: 3 });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({
+      userId: user1Id,
+      eventId: event.id,
+      tickets: 3,
+      totalPrice: 149.97,
+      status: 'CONFIRMED',
+    });
+
+    const updatedEvent = await prisma.event.findUnique({
+      where: { id: event.id },
+    });
+    expect(updatedEvent?.seatsAvailable).toBe(7);
+
+    // Ensure user2Token is referenced cleanly for upcoming ownership tests
+    expect(user2Token).toBeTruthy();
+  });
+});
