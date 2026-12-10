@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { AuthService } from '../../src/services/AuthService';
-import { IUserRepository } from '../../src/domain/repositories/IUserRepository';
-import { IPasswordHasher } from '../../src/domain/security/IPasswordHasher';
-import { ITokenService } from '../../src/domain/security/ITokenService';
-import { User } from '../../src/domain/entities/User';
+import { AuthService } from '../../../src/services/AuthService';
+import { IUserRepository } from '../../../src/domain/repositories/IUserRepository';
+import { IPasswordHasher } from '../../../src/domain/security/IPasswordHasher';
+import { ITokenService } from '../../../src/domain/security/ITokenService';
+import { User } from '../../../src/domain/entities/User';
 import {
   ConflictError,
   ValidationError,
-} from '../../src/domain/errors/DomainError';
+} from '../../../src/domain/errors/DomainError';
 
 describe('AuthService', () => {
   let userRepo: {
