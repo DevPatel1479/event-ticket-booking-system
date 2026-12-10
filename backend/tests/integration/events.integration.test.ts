@@ -182,4 +182,66 @@ describe('Events Integration (Neon PostgreSQL)', () => {
       )
     ).toBe(false);
   });
+
+  it('updates event, adds seats atomically, enforces unique eventCode on update, and deletes event as ADMIN', async () => {
+    const code1 = `INT-${suffix}-UPD1`;
+    const code2 = `INT-${suffix}-UPD2`;
+    createdEventCodes.push(code1, code2);
+
+    const [ev1, ev2] = await Promise.all([
+      prisma.event.create({
+        data: {
+          eventCode: code1,
+          name: 'Original Sports Match',
+          venue: 'City Stadium',
+          category: 'sports',
+          dateTime: new Date('2028-07-01T17:00:00.000Z'),
+          ticketPrice: 60,
+          seatsAvailable: 50,
+        },
+      }),
+      prisma.event.create({
+        data: {
+          eventCode: code2,
+          name: 'Second Event',
+          venue: 'North Arena',
+          category: 'sports',
+          dateTime: new Date('2028-07-02T17:00:00.000Z'),
+          ticketPrice: 70,
+          seatsAvailable: 30,
+        },
+      }),
+    ]);
+
+    const collisionRes = await request(app)
+      .put(`/api/events/${ev1.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ eventCode: ev2.eventCode });
+    expect(collisionRes.status).toBe(409);
+
+    const updateRes = await request(app)
+      .put(`/api/events/${ev1.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ eventCode: code1, name: 'Championship Match', ticketPrice: 85 });
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body).toMatchObject({
+      name: 'Championship Match',
+      ticketPrice: 85,
+    });
+
+    const addSeatsRes = await request(app)
+      .post(`/api/events/${ev1.id}/add-seats`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ seats: 50 });
+    expect(addSeatsRes.status).toBe(200);
+    expect(addSeatsRes.body.seatsAvailable).toBe(100);
+
+    const deleteRes = await request(app)
+      .delete(`/api/events/${ev1.id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(deleteRes.status).toBe(200);
+
+    const deletedInDb = await prisma.event.findUnique({ where: { id: ev1.id } });
+    expect(deletedInDb).toBeNull();
+  });
 });
