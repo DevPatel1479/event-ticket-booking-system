@@ -37,4 +37,15 @@ describe('Auth Integration (Neon PostgreSQL)', () => {
     expect(persisted).not.toBeNull();
     expect(persisted?.role).toBe('USER');
   });
+
+  it('rejects duplicate email registration with 409 CONFLICT', async () => {
+    const response = await request(app).post('/api/auth/register').send({
+      name: 'Duplicate User',
+      email: testEmail.toUpperCase(),
+      password: 'Password123!',
+    });
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('CONFLICT');
+  });
 });
