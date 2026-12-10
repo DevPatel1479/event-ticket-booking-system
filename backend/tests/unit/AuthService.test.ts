@@ -4,6 +4,7 @@ import { IUserRepository } from '../../src/domain/repositories/IUserRepository';
 import { IPasswordHasher } from '../../src/domain/security/IPasswordHasher';
 import { ITokenService } from '../../src/domain/security/ITokenService';
 import { User } from '../../src/domain/entities/User';
+import { ConflictError } from '../../src/domain/errors/DomainError';
 
 describe('AuthService', () => {
   let userRepo: {
@@ -89,6 +90,21 @@ describe('AuthService', () => {
         },
       });
       expect('passwordHash' in result.user).toBe(false);
+    });
+
+    it('throws ConflictError if email is already registered', async () => {
+      userRepo.findByEmail.mockResolvedValue(sampleUser);
+
+      await expect(
+        authService.register({
+          name: 'Alice',
+          email: 'ALICE@example.com',
+          password: 'Password123!',
+        })
+      ).rejects.toThrow(ConflictError);
+
+      expect(passwordHasher.hash).not.toHaveBeenCalled();
+      expect(userRepo.create).not.toHaveBeenCalled();
     });
   });
 });
