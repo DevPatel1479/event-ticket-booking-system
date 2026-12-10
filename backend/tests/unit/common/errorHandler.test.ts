@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { NextFunction, Request, Response } from 'express';
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { errorHandler } from '../../../src/presentation/middlewares/errorHandler';
 import { ConflictError } from '../../../src/domain/errors/DomainError';
@@ -45,6 +46,24 @@ describe('errorHandler', () => {
       error: {
         code: 'VALIDATION_ERROR',
         message: expect.any(String),
+      },
+    });
+  });
+
+  it('maps Prisma unique constraint error P2002 to 409 CONFLICT', () => {
+    const prismaError = new Prisma.PrismaClientKnownRequestError(
+      'Unique constraint failed on the fields: (`event_code`)',
+      { code: 'P2002', clientVersion: '6.19.3' }
+    );
+    const res = createMockResponse();
+
+    errorHandler(prismaError, {} as Request, res, vi.fn() as NextFunction);
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({
+      error: {
+        code: 'CONFLICT',
+        message: 'A record with this unique value already exists',
       },
     });
   });
