@@ -287,5 +287,15 @@ describe('EventService', () => {
       expect(eventRepo.hasBookings).toHaveBeenCalledWith('event-1');
       expect(eventRepo.delete).toHaveBeenCalledWith('event-1');
     });
+
+    it('throws NotFoundError when deleting a non-existent event', async () => {
+      eventRepo.findById.mockResolvedValue(null);
+
+      await expect(eventService.deleteEvent('missing-id')).rejects.toThrow(
+        NotFoundError
+      );
+
+      expect(eventRepo.delete).not.toHaveBeenCalled();
+    });
   });
 });
