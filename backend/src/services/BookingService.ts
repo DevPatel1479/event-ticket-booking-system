@@ -1,6 +1,7 @@
 import { BookingWithEvent } from '../domain/entities/Booking';
 import {
   ConflictError,
+  ForbiddenError,
   NotFoundError,
   ValidationError,
 } from '../domain/errors/DomainError';
@@ -62,12 +63,16 @@ export class BookingService {
   }
 
   async cancelBooking(
-    _userId: string,
+    userId: string,
     bookingId: string
   ): Promise<BookingWithEvent> {
     const booking = await this.bookingRepository.findByIdWithEvent(bookingId);
     if (!booking) {
       throw new NotFoundError(`Booking with id "${bookingId}" not found`);
+    }
+
+    if (booking.userId !== userId) {
+      throw new ForbiddenError('You can only cancel your own bookings');
     }
 
     return this.bookingRepository.cancelBooking(bookingId);
