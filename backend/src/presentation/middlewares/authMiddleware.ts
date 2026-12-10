@@ -27,7 +27,12 @@ export function createAuthenticateMiddleware(tokenService: ITokenService) {
       return;
     }
 
-    req.user = tokenService.verify(token);
-    next();
+    req.user = undefined;
+    try {
+      req.user = tokenService.verify(token);
+      next();
+    } catch (error) {
+      next(error);
+    }
   };
 }
