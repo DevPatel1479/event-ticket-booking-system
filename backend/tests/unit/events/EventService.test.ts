@@ -297,5 +297,16 @@ describe('EventService', () => {
 
       expect(eventRepo.delete).not.toHaveBeenCalled();
     });
+
+    it('throws ConflictError when deleting an event that has existing bookings', async () => {
+      eventRepo.findById.mockResolvedValue(sampleEvent);
+      eventRepo.hasBookings.mockResolvedValue(true);
+
+      await expect(eventService.deleteEvent('event-1')).rejects.toThrow(
+        ConflictError
+      );
+
+      expect(eventRepo.delete).not.toHaveBeenCalled();
+    });
   });
 });
