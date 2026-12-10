@@ -263,5 +263,15 @@ describe('EventService', () => {
 
       expect(eventRepo.update).not.toHaveBeenCalled();
     });
+
+    it('throws ValidationError when update payload has no fields', async () => {
+      eventRepo.findById.mockResolvedValue(sampleEvent);
+
+      await expect(eventService.updateEvent('event-1', {})).rejects.toThrow(
+        ValidationError
+      );
+
+      expect(eventRepo.update).not.toHaveBeenCalled();
+    });
   });
 });
