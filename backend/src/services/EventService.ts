@@ -2,6 +2,7 @@ import { Event } from '../domain/entities/Event';
 import { ConflictError, ValidationError } from '../domain/errors/DomainError';
 import {
   CreateEventData,
+  EventSearchCriteria,
   IEventRepository,
 } from '../domain/repositories/IEventRepository';
 
@@ -29,6 +30,23 @@ export class EventService {
 
   async listUpcomingEvents(): Promise<Event[]> {
     return this.eventRepository.findUpcoming(new Date());
+  }
+
+  async searchEvents(criteria: EventSearchCriteria): Promise<Event[]> {
+    return this.eventRepository.search({
+      name: this.normalizeOptionalText(criteria.name),
+      venue: this.normalizeOptionalText(criteria.venue),
+      category: this.normalizeOptionalText(criteria.category)?.toLowerCase(),
+      startDate: criteria.startDate,
+      endDate: criteria.endDate,
+      minPrice: criteria.minPrice,
+      maxPrice: criteria.maxPrice,
+    });
+  }
+
+  private normalizeOptionalText(value?: string): string | undefined {
+    const trimmed = value?.trim();
+    return trimmed ? trimmed : undefined;
   }
 
   private validateCreateInput(input: CreateEventInput): CreateEventData {
