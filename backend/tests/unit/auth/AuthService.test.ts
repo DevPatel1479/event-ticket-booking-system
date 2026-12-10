@@ -164,5 +164,14 @@ describe('AuthService', () => {
         } as unknown as RegisterInput)
       ).rejects.toThrow(ValidationError);
     });
+
+    it('throws ValidationError when email is missing', async () => {
+      await expect(
+        authService.register({
+          name: 'Alice',
+          password: 'Password123!',
+        } as unknown as RegisterInput)
+      ).rejects.toThrow(ValidationError);
+    });
   });
 });
