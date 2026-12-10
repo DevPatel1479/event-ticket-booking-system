@@ -274,4 +274,18 @@ describe('EventService', () => {
       expect(eventRepo.update).not.toHaveBeenCalled();
     });
   });
+
+  describe('deleteEvent', () => {
+    it('deletes an existing event when it has no bookings', async () => {
+      eventRepo.findById.mockResolvedValue(sampleEvent);
+      eventRepo.hasBookings.mockResolvedValue(false);
+      eventRepo.delete.mockResolvedValue(undefined);
+
+      await eventService.deleteEvent('event-1');
+
+      expect(eventRepo.findById).toHaveBeenCalledWith('event-1');
+      expect(eventRepo.hasBookings).toHaveBeenCalledWith('event-1');
+      expect(eventRepo.delete).toHaveBeenCalledWith('event-1');
+    });
+  });
 });
