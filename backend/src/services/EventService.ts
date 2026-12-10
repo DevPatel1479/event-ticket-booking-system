@@ -89,7 +89,13 @@ export class EventService {
       throw new NotFoundError(`Event with id "${id}" not found`);
     }
 
-    await this.eventRepository.hasBookings(id);
+    const hasBookings = await this.eventRepository.hasBookings(id);
+    if (hasBookings) {
+      throw new ConflictError(
+        'Cannot delete an event that already has bookings'
+      );
+    }
+
     await this.eventRepository.delete(id);
   }
 
