@@ -64,10 +64,7 @@ export class EventService {
   }
 
   async updateEvent(id: string, input: UpdateEventInput): Promise<Event> {
-    const existingEvent = await this.eventRepository.findById(id);
-    if (!existingEvent) {
-      throw new NotFoundError(`Event with id "${id}" not found`);
-    }
+    await this.ensureEventExists(id);
 
     const data = this.buildUpdateData(input);
     if (Object.keys(data).length === 0) {
@@ -84,10 +81,7 @@ export class EventService {
   }
 
   async deleteEvent(id: string): Promise<void> {
-    const existingEvent = await this.eventRepository.findById(id);
-    if (!existingEvent) {
-      throw new NotFoundError(`Event with id "${id}" not found`);
-    }
+    await this.ensureEventExists(id);
 
     const hasBookings = await this.eventRepository.hasBookings(id);
     if (hasBookings) {
@@ -97,6 +91,14 @@ export class EventService {
     }
 
     await this.eventRepository.delete(id);
+  }
+
+  private async ensureEventExists(id: string): Promise<Event> {
+    const existingEvent = await this.eventRepository.findById(id);
+    if (!existingEvent) {
+      throw new NotFoundError(`Event with id "${id}" not found`);
+    }
+    return existingEvent;
   }
 
   private async ensureUniqueEventCode(
