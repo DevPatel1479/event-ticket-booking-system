@@ -67,4 +67,21 @@ describe('errorHandler', () => {
       },
     });
   });
+
+  it('maps malformed JSON SyntaxError (status 400) to 400 VALIDATION_ERROR', () => {
+    const syntaxErr = Object.assign(new SyntaxError('Unexpected token }'), {
+      status: 400,
+    });
+    const res = createMockResponse();
+
+    errorHandler(syntaxErr, {} as Request, res, vi.fn() as NextFunction);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid JSON payload',
+      },
+    });
+  });
 });
