@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
+import { ZodError } from 'zod';
 import { DomainError } from '../../domain/errors/DomainError';
 
 /**
@@ -16,6 +17,17 @@ export function errorHandler(
       error: {
         code: err.code,
         message: err.message,
+      },
+    });
+    return;
+  }
+
+  if (err instanceof ZodError) {
+    const firstIssue = err.issues[0];
+    res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: firstIssue?.message ?? 'Invalid request payload',
       },
     });
     return;
