@@ -5,6 +5,7 @@ import { createAuthRouter } from '../../../src/presentation/routes/authRoutes';
 import { AuthController } from '../../../src/presentation/controllers/AuthController';
 import { AuthService } from '../../../src/services/AuthService';
 import { errorHandler } from '../../../src/presentation/middlewares/errorHandler';
+import { ConflictError } from '../../../src/domain/errors/DomainError';
 
 describe('Auth Routes (HTTP)', () => {
   let authServiceMock: {
@@ -55,6 +56,38 @@ describe('Auth Routes (HTTP)', () => {
         name: 'Alice',
         email: 'alice@example.com',
         password: 'Password123!',
+      });
+    });
+
+    it('returns 400 VALIDATION_ERROR when payload fails Zod validation without calling AuthService', async () => {
+      const response = await request(app).post('/api/auth/register').send({
+        name: '',
+        email: 'invalid-email',
+        password: '123',
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
+      expect(authServiceMock.register).not.toHaveBeenCalled();
+    });
+
+    it('returns 409 CONFLICT when AuthService throws ConflictError', async () => {
+      authServiceMock.register.mockRejectedValue(
+        new ConflictError('An account with this email already exists')
+      );
+
+      const response = await request(app).post('/api/auth/register').send({
+        name: 'Alice',
+        email: 'alice@example.com',
+        password: 'Password123!',
+      });
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        error: {
+          code: 'CONFLICT',
+          message: 'An account with this email already exists',
+        },
       });
     });
   });
