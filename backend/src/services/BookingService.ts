@@ -75,6 +75,10 @@ export class BookingService {
       throw new ForbiddenError('You can only cancel your own bookings');
     }
 
+    if (booking.status === 'CANCELLED') {
+      throw new ConflictError('Booking is already cancelled');
+    }
+
     return this.bookingRepository.cancelBooking(bookingId);
   }
 }
