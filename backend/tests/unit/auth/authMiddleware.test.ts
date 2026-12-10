@@ -5,7 +5,10 @@ import {
   requireRole,
 } from '../../../src/presentation/middlewares/authMiddleware';
 import { ITokenService } from '../../../src/domain/security/ITokenService';
-import { UnauthorizedError } from '../../../src/domain/errors/DomainError';
+import {
+  ForbiddenError,
+  UnauthorizedError,
+} from '../../../src/domain/errors/DomainError';
 
 describe('authMiddleware', () => {
   describe('createAuthenticateMiddleware', () => {
@@ -95,6 +98,18 @@ describe('authMiddleware', () => {
       guard(req, {} as Response, next);
 
       expect(next).toHaveBeenCalledWith();
+    });
+
+    it('passes ForbiddenError to next() when req.user lacks the required role', () => {
+      const guard = requireRole('ADMIN');
+      const req = {
+        user: { userId: 'user-1', email: 'alice@example.com', role: 'USER' },
+      } as unknown as Request;
+      const next = vi.fn() as unknown as NextFunction;
+
+      guard(req, {} as Response, next);
+
+      expect(next).toHaveBeenCalledWith(expect.any(ForbiddenError));
     });
   });
 });
