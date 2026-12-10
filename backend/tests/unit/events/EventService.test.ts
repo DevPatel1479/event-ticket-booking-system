@@ -151,4 +151,33 @@ describe('EventService', () => {
       }
     });
   });
+
+  describe('searchEvents', () => {
+    it('normalizes search filters and delegates to eventRepository.search', async () => {
+      const startDate = new Date('2027-01-01T00:00:00.000Z');
+      const endDate = new Date('2027-12-31T23:59:59.000Z');
+      eventRepo.search.mockResolvedValue([sampleEvent]);
+
+      const results = await eventService.searchEvents({
+        name: '  Summit  ',
+        venue: '  Grand  ',
+        category: '  Conference  ',
+        startDate,
+        endDate,
+        minPrice: 20,
+        maxPrice: 200,
+      });
+
+      expect(eventRepo.search).toHaveBeenCalledWith({
+        name: 'Summit',
+        venue: 'Grand',
+        category: 'conference',
+        startDate,
+        endDate,
+        minPrice: 20,
+        maxPrice: 200,
+      });
+      expect(results).toEqual([sampleEvent]);
+    });
+  });
 });
