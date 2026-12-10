@@ -178,4 +178,39 @@ describe('BookingService', () => {
       expect(result).toEqual(bookings);
     });
   });
+
+  describe('cancelBooking', () => {
+    const confirmedBooking: BookingWithEvent = {
+      id: 'booking-1',
+      userId: 'user-1',
+      eventId: 'event-1',
+      tickets: 2,
+      totalPrice: 99.98,
+      status: 'CONFIRMED',
+      bookedAt: new Date('2026-12-11T12:00:00.000Z'),
+      event: upcomingEvent,
+    };
+
+    it('cancels a confirmed booking owned by the user before the event starts', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-12T12:00:00.000Z'));
+
+      try {
+        const cancelled: BookingWithEvent = {
+          ...confirmedBooking,
+          status: 'CANCELLED',
+        };
+        bookingRepo.findByIdWithEvent.mockResolvedValue(confirmedBooking);
+        bookingRepo.cancelBooking.mockResolvedValue(cancelled);
+
+        const result = await bookingService.cancelBooking('user-1', 'booking-1');
+
+        expect(bookingRepo.findByIdWithEvent).toHaveBeenCalledWith('booking-1');
+        expect(bookingRepo.cancelBooking).toHaveBeenCalledWith('booking-1');
+        expect(result).toEqual(cancelled);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });
