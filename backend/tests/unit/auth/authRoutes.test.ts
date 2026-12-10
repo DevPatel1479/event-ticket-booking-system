@@ -1,0 +1,61 @@
+import express from 'express';
+import request from 'supertest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createAuthRouter } from '../../../src/presentation/routes/authRoutes';
+import { AuthController } from '../../../src/presentation/controllers/AuthController';
+import { AuthService } from '../../../src/services/AuthService';
+import { errorHandler } from '../../../src/presentation/middlewares/errorHandler';
+
+describe('Auth Routes (HTTP)', () => {
+  let authServiceMock: {
+    register: ReturnType<typeof vi.fn>;
+    login: ReturnType<typeof vi.fn>;
+  };
+  let app: express.Express;
+
+  beforeEach(() => {
+    authServiceMock = {
+      register: vi.fn(),
+      login: vi.fn(),
+    };
+
+    const controller = new AuthController(
+      authServiceMock as unknown as AuthService
+    );
+
+    app = express();
+    app.use(express.json());
+    app.use('/api/auth', createAuthRouter(controller));
+    app.use(errorHandler);
+  });
+
+  describe('POST /api/auth/register', () => {
+    it('returns 201 with user and token when payload is valid', async () => {
+      const authResult = {
+        token: 'jwt-token',
+        user: {
+          id: 'user-1',
+          name: 'Alice',
+          email: 'alice@example.com',
+          role: 'USER',
+          createdAt: '2026-12-10T10:00:00.000Z',
+        },
+      };
+      authServiceMock.register.mockResolvedValue(authResult);
+
+      const response = await request(app).post('/api/auth/register').send({
+        name: 'Alice',
+        email: 'alice@example.com',
+        password: 'Password123!',
+      });
+
+      expect(response.status).toBe(201);
+      expect(response.body).toEqual(authResult);
+      expect(authServiceMock.register).toHaveBeenCalledWith({
+        name: 'Alice',
+        email: 'alice@example.com',
+        password: 'Password123!',
+      });
+    });
+  });
+});
