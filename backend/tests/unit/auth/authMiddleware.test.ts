@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { Request, Response, NextFunction } from 'express';
 import { createAuthenticateMiddleware } from '../../../src/presentation/middlewares/authMiddleware';
 import { ITokenService } from '../../../src/domain/security/ITokenService';
+import { UnauthorizedError } from '../../../src/domain/errors/DomainError';
 
 describe('authMiddleware', () => {
   describe('createAuthenticateMiddleware', () => {
@@ -31,6 +32,32 @@ describe('authMiddleware', () => {
         role: 'USER',
       });
       expect(next).toHaveBeenCalledWith();
+    });
+
+    it('passes UnauthorizedError to next() when Authorization header is missing or malformed', () => {
+      const tokenService: ITokenService = {
+        sign: vi.fn(),
+        verify: vi.fn(),
+      };
+      const authenticate = createAuthenticateMiddleware(tokenService);
+
+      const missingHeaderReq = { headers: {} } as unknown as Request;
+      const nextMissing = vi.fn() as unknown as NextFunction;
+      authenticate(missingHeaderReq, {} as Response, nextMissing);
+
+      expect(nextMissing).toHaveBeenCalledWith(expect.any(UnauthorizedError));
+      expect(tokenService.verify).not.toHaveBeenCalled();
+
+      const badSchemeReq = {
+        headers: { authorization: 'Basic abc123' },
+      } as unknown as Request;
+      const nextBadScheme = vi.fn() as unknown as NextFunction;
+      authenticate(badSchemeReq, {} as Response, nextBadScheme);
+
+      expect(nextBadScheme).toHaveBeenCalledWith(
+        expect.any(UnauthorizedError)
+      );
+      expect(tokenService.verify).not.toHaveBeenCalled();
     });
   });
 });
