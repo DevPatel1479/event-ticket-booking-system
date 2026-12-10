@@ -197,4 +197,39 @@ describe('AuthService', () => {
       expect(userRepo.create).not.toHaveBeenCalled();
     });
   });
+
+  describe('login', () => {
+    it('authenticates valid credentials and returns public user + JWT token', async () => {
+      userRepo.findByEmail.mockResolvedValue(sampleUser);
+      passwordHasher.compare.mockResolvedValue(true);
+      tokenService.sign.mockReturnValue('login-jwt-token');
+
+      const result = await authService.login({
+        email: '  Alice@Example.com  ',
+        password: 'Password123!',
+      });
+
+      expect(userRepo.findByEmail).toHaveBeenCalledWith('alice@example.com');
+      expect(passwordHasher.compare).toHaveBeenCalledWith(
+        'Password123!',
+        '$2a$10$hashedpassword'
+      );
+      expect(tokenService.sign).toHaveBeenCalledWith({
+        userId: 'user-123',
+        email: 'alice@example.com',
+        role: 'USER',
+      });
+      expect(result).toEqual({
+        token: 'login-jwt-token',
+        user: {
+          id: 'user-123',
+          name: 'Alice Johnson',
+          email: 'alice@example.com',
+          role: 'USER',
+          createdAt: sampleUser.createdAt,
+        },
+      });
+      expect('passwordHash' in result.user).toBe(false);
+    });
+  });
 });
