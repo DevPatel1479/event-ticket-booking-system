@@ -1,5 +1,5 @@
 import { Event } from '../domain/entities/Event';
-import { ConflictError } from '../domain/errors/DomainError';
+import { ConflictError, ValidationError } from '../domain/errors/DomainError';
 import {
   CreateEventData,
   IEventRepository,
@@ -15,22 +15,37 @@ export class EventService {
   constructor(private readonly eventRepository: IEventRepository) {}
 
   async createEvent(input: CreateEventInput): Promise<Event> {
-    const normalizedCode = input.eventCode.trim().toUpperCase();
-    const existing = await this.eventRepository.findByEventCode(normalizedCode);
+    const eventCode = this.requireText(
+      input?.eventCode,
+      'Event code is required'
+    ).toUpperCase();
+    const name = this.requireText(input?.name, 'Event name is required');
+    const venue = this.requireText(input?.venue, 'Venue is required');
+    const category = this.requireText(
+      input?.category,
+      'Category is required'
+    ).toLowerCase();
+
+    const existing = await this.eventRepository.findByEventCode(eventCode);
     if (existing) {
-      throw new ConflictError(
-        `Event with code "${normalizedCode}" already exists`
-      );
+      throw new ConflictError(`Event with code "${eventCode}" already exists`);
     }
 
     return this.eventRepository.create({
-      eventCode: normalizedCode,
-      name: input.name.trim(),
-      venue: input.venue.trim(),
-      category: input.category.trim().toLowerCase(),
+      eventCode,
+      name,
+      venue,
+      category,
       dateTime: input.dateTime,
       ticketPrice: input.ticketPrice,
       seatsAvailable: input.seatsAvailable,
     });
+  }
+
+  private requireText(value: unknown, message: string): string {
+    if (typeof value !== 'string' || !value.trim()) {
+      throw new ValidationError(message);
+    }
+    return value.trim();
   }
 }
