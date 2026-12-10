@@ -4,9 +4,11 @@ import {
   CreateEventData,
   EventSearchCriteria,
   IEventRepository,
+  UpdateEventData,
 } from '../domain/repositories/IEventRepository';
 
 export type CreateEventInput = CreateEventData;
+export type UpdateEventInput = UpdateEventData;
 
 /**
  * Application service managing event catalog, search, and seat inventory.
@@ -67,6 +69,36 @@ export class EventService {
       minPrice,
       maxPrice,
     });
+  }
+
+  async updateEvent(id: string, input: UpdateEventInput): Promise<Event> {
+    await this.eventRepository.findById(id);
+
+    const data: UpdateEventData = {};
+    if (input.eventCode !== undefined) {
+      data.eventCode = this.normalizeEventCode(input.eventCode);
+      await this.eventRepository.findByEventCode(data.eventCode);
+    }
+    if (input.name !== undefined) {
+      data.name = this.requireText(input.name, 'Event name is required');
+    }
+    if (input.venue !== undefined) {
+      data.venue = this.requireText(input.venue, 'Venue is required');
+    }
+    if (input.category !== undefined) {
+      data.category = this.normalizeCategory(input.category);
+    }
+    if (input.dateTime !== undefined) {
+      data.dateTime = this.validateDateTime(input.dateTime);
+    }
+    if (input.ticketPrice !== undefined) {
+      data.ticketPrice = this.validateTicketPrice(input.ticketPrice);
+    }
+    if (input.seatsAvailable !== undefined) {
+      data.seatsAvailable = this.validateSeatsCount(input.seatsAvailable, 0);
+    }
+
+    return this.eventRepository.update(id, data);
   }
 
   private normalizeOptionalText(value?: string): string | undefined {
