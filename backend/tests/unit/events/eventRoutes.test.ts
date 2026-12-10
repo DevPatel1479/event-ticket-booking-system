@@ -227,4 +227,34 @@ describe('Event Routes (HTTP)', () => {
       );
     });
   });
+
+  describe('POST /api/events/:id/add-seats', () => {
+    it('adds seats for ADMIN (200), rejects USER (403), and rejects invalid seats (400)', async () => {
+      const updated = { ...sampleEventResponse, seatsAvailable: 170 };
+      eventServiceMock.addSeats.mockResolvedValue(updated);
+
+      const userRes = await request(app)
+        .post(`/api/events/${sampleEventResponse.id}/add-seats`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ seats: 50 });
+      expect(userRes.status).toBe(403);
+
+      const badBodyRes = await request(app)
+        .post(`/api/events/${sampleEventResponse.id}/add-seats`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ seats: 0 });
+      expect(badBodyRes.status).toBe(400);
+
+      const okRes = await request(app)
+        .post(`/api/events/${sampleEventResponse.id}/add-seats`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ seats: 50 });
+      expect(okRes.status).toBe(200);
+      expect(okRes.body).toEqual(updated);
+      expect(eventServiceMock.addSeats).toHaveBeenCalledWith(
+        sampleEventResponse.id,
+        50
+      );
+    });
+  });
 });
