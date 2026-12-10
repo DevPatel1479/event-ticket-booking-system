@@ -65,7 +65,13 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
-    await this.passwordHasher.compare(input.password, user.passwordHash);
+    const isPasswordValid = await this.passwordHasher.compare(
+      input.password,
+      user.passwordHash
+    );
+    if (!isPasswordValid) {
+      throw new UnauthorizedError('Invalid email or password');
+    }
 
     return this.buildAuthResult(user);
   }
