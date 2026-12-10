@@ -48,4 +48,23 @@ describe('Auth Integration (Neon PostgreSQL)', () => {
     expect(response.status).toBe(409);
     expect(response.body.error.code).toBe('CONFLICT');
   });
+
+  it('authenticates persisted user via POST /api/auth/login and rejects wrong password', async () => {
+    const okRes = await request(app).post('/api/auth/login').send({
+      email: testEmail,
+      password: 'Password123!',
+    });
+
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.token).toEqual(expect.any(String));
+    expect(okRes.body.user.email).toBe(testEmail);
+
+    const badRes = await request(app).post('/api/auth/login').send({
+      email: testEmail,
+      password: 'WrongPassword!',
+    });
+
+    expect(badRes.status).toBe(401);
+    expect(badRes.body.error.code).toBe('UNAUTHORIZED');
+  });
 });
