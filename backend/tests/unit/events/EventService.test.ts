@@ -116,5 +116,29 @@ describe('EventService', () => {
 
       expect(eventRepo.create).not.toHaveBeenCalled();
     });
+
+    it('throws ValidationError when ticketPrice is negative or seatsAvailable is invalid', async () => {
+      const base = {
+        eventCode: 'CONF-2027',
+        name: 'Tech Summit 2027',
+        venue: 'Grand Hall',
+        category: 'conference',
+        dateTime: futureDate,
+        ticketPrice: 99.5,
+        seatsAvailable: 120,
+      };
+
+      await expect(
+        eventService.createEvent({ ...base, ticketPrice: -10 })
+      ).rejects.toThrow(ValidationError);
+      await expect(
+        eventService.createEvent({ ...base, seatsAvailable: -1 })
+      ).rejects.toThrow(ValidationError);
+      await expect(
+        eventService.createEvent({ ...base, seatsAvailable: 10.5 })
+      ).rejects.toThrow(ValidationError);
+
+      expect(eventRepo.create).not.toHaveBeenCalled();
+    });
   });
 });
