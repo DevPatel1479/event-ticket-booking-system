@@ -45,34 +45,39 @@ export class AuthService {
     return this.buildAuthResult(createdUser);
   }
 
-  private validateRegistrationInput(input: RegisterInput): {
-    name: string;
-    email: string;
-    password: string;
-  } {
-    if (typeof input?.name !== 'string' || !input.name.trim()) {
-      throw new ValidationError('Name is required');
-    }
-
-    const name = input.name.trim();
-    if (typeof input.email !== 'string') {
-      throw new ValidationError('A valid email address is required');
-    }
-
-    const email = this.normalizeEmail(input.email);
+  private validateRegistrationInput(input: RegisterInput): RegisterInput {
+    const name = this.requireNonEmptyString(input?.name, 'Name is required');
+    const rawEmail = this.requireNonEmptyString(
+      input?.email,
+      'A valid email address is required'
+    );
+    const email = this.normalizeEmail(rawEmail);
 
     if (!this.isValidEmail(email)) {
       throw new ValidationError('A valid email address is required');
     }
-    if (
-      typeof input.password !== 'string' ||
-      !input.password.trim() ||
-      input.password.length < 6
-    ) {
+
+    const rawPassword = this.requireNonEmptyString(
+      input?.password,
+      'Password must be at least 6 characters long',
+      false
+    );
+    if (rawPassword.length < 6) {
       throw new ValidationError('Password must be at least 6 characters long');
     }
 
-    return { name, email, password: input.password };
+    return { name, email, password: rawPassword };
+  }
+
+  private requireNonEmptyString(
+    value: unknown,
+    errorMessage: string,
+    trimResult = true
+  ): string {
+    if (typeof value !== 'string' || !value.trim()) {
+      throw new ValidationError(errorMessage);
+    }
+    return trimResult ? value.trim() : value;
   }
 
   private isValidEmail(email: string): boolean {
