@@ -83,6 +83,12 @@ export class EventService {
     return this.eventRepository.update(id, data);
   }
 
+  async deleteEvent(id: string): Promise<void> {
+    await this.eventRepository.findById(id);
+    await this.eventRepository.hasBookings(id);
+    await this.eventRepository.delete(id);
+  }
+
   private async ensureUniqueEventCode(
     eventCode: string,
     excludeEventId?: string
