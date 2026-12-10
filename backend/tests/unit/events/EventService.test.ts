@@ -210,4 +210,32 @@ describe('EventService', () => {
       expect(eventRepo.search).not.toHaveBeenCalled();
     });
   });
+
+  describe('updateEvent', () => {
+    it('updates event details and allows keeping the same eventCode', async () => {
+      const updated = {
+        ...sampleEvent,
+        name: 'Tech Summit Updated',
+        ticketPrice: 120,
+      };
+      eventRepo.findById.mockResolvedValue(sampleEvent);
+      eventRepo.findByEventCode.mockResolvedValue(sampleEvent);
+      eventRepo.update.mockResolvedValue(updated);
+
+      const result = await eventService.updateEvent('event-1', {
+        eventCode: '  conf-2027  ',
+        name: '  Tech Summit Updated  ',
+        ticketPrice: 120,
+      });
+
+      expect(eventRepo.findById).toHaveBeenCalledWith('event-1');
+      expect(eventRepo.findByEventCode).toHaveBeenCalledWith('CONF-2027');
+      expect(eventRepo.update).toHaveBeenCalledWith('event-1', {
+        eventCode: 'CONF-2027',
+        name: 'Tech Summit Updated',
+        ticketPrice: 120,
+      });
+      expect(result).toEqual(updated);
+    });
+  });
 });
