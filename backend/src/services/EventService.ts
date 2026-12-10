@@ -84,7 +84,14 @@ export class EventService {
     const data: UpdateEventData = {};
     if (input.eventCode !== undefined) {
       data.eventCode = this.normalizeEventCode(input.eventCode);
-      await this.eventRepository.findByEventCode(data.eventCode);
+      const codeOwner = await this.eventRepository.findByEventCode(
+        data.eventCode
+      );
+      if (codeOwner && codeOwner.id !== id) {
+        throw new ConflictError(
+          `Event with code "${data.eventCode}" already exists`
+        );
+      }
     }
     if (input.name !== undefined) {
       data.name = this.requireText(input.name, 'Event name is required');
