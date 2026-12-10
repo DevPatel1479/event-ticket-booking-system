@@ -15,6 +15,11 @@ describe('Event Routes (HTTP)', () => {
     email: 'admin@example.com',
     role: 'ADMIN',
   });
+  const userToken = tokenService.sign({
+    userId: 'user-1',
+    email: 'user@example.com',
+    role: 'USER',
+  });
 
   let eventServiceMock: {
     createEvent: ReturnType<typeof vi.fn>;
@@ -88,6 +93,41 @@ describe('Event Routes (HTTP)', () => {
         ticketPrice: 99.5,
         seatsAvailable: 120,
       });
+    });
+
+    it('returns 401 when unauthenticated and 403 when authenticated as USER', async () => {
+      const unauthRes = await request(app).post('/api/events').send({});
+      expect(unauthRes.status).toBe(401);
+
+      const userRes = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({
+          eventCode: 'CONF-2027',
+          name: 'Tech Summit 2027',
+          venue: 'Grand Hall',
+          category: 'conference',
+          dateTime: '2027-06-15T18:00:00.000Z',
+          ticketPrice: 99.5,
+          seatsAvailable: 120,
+        });
+      expect(userRes.status).toBe(403);
+      expect(eventServiceMock.createEvent).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 VALIDATION_ERROR when request body fails Zod validation', async () => {
+      const response = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: '',
+          name: 'Tech Summit 2027',
+          ticketPrice: -5,
+        });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
+      expect(eventServiceMock.createEvent).not.toHaveBeenCalled();
     });
   });
 });
