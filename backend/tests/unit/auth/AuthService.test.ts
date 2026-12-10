@@ -6,6 +6,7 @@ import { ITokenService } from '../../../src/domain/security/ITokenService';
 import { User } from '../../../src/domain/entities/User';
 import {
   ConflictError,
+  ForbiddenError,
   ValidationError,
 } from '../../../src/domain/errors/DomainError';
 
@@ -181,6 +182,19 @@ describe('AuthService', () => {
           email: 'alice@example.com',
         } as unknown as RegisterInput)
       ).rejects.toThrow(ValidationError);
+    });
+
+    it('throws ForbiddenError when client attempts to register with ADMIN role', async () => {
+      await expect(
+        authService.register({
+          name: 'Alice',
+          email: 'alice@example.com',
+          password: 'Password123!',
+          role: 'ADMIN',
+        } as unknown as RegisterInput)
+      ).rejects.toThrow(ForbiddenError);
+
+      expect(userRepo.create).not.toHaveBeenCalled();
     });
   });
 });
