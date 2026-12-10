@@ -1,0 +1,40 @@
+import 'dotenv/config';
+import request from 'supertest';
+import { describe, it, expect, afterAll } from 'vitest';
+import { createApp } from '../../src/presentation/app';
+import { prisma } from '../../src/infrastructure/db/prismaClient';
+
+describe('Auth Integration (Neon PostgreSQL)', () => {
+  const app = createApp();
+  const testEmail = `auth-int-${Date.now()}@example.com`;
+
+  afterAll(async () => {
+    await prisma.user.deleteMany({
+      where: { email: testEmail },
+    });
+    await prisma.$disconnect();
+  });
+
+  it('registers a new user in PostgreSQL and returns 201 with JWT token', async () => {
+    const response = await request(app).post('/api/auth/register').send({
+      name: 'Integration User',
+      email: testEmail,
+      password: 'Password123!',
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.body.token).toEqual(expect.any(String));
+    expect(response.body.user).toMatchObject({
+      name: 'Integration User',
+      email: testEmail,
+      role: 'USER',
+    });
+    expect(response.body.user.passwordHash).toBeUndefined();
+
+    const persisted = await prisma.user.findUnique({
+      where: { email: testEmail },
+    });
+    expect(persisted).not.toBeNull();
+    expect(persisted?.role).toBe('USER');
+  });
+});
