@@ -67,4 +67,14 @@ describe('Auth Integration (Neon PostgreSQL)', () => {
     expect(badRes.status).toBe(401);
     expect(badRes.body.error.code).toBe('UNAUTHORIZED');
   });
+
+  it('rejects login with unregistered email with 401 UNAUTHORIZED', async () => {
+    const response = await request(app).post('/api/auth/login').send({
+      email: `nonexistent-${Date.now()}@example.com`,
+      password: 'Password123!',
+    });
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
+  });
 });
