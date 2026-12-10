@@ -33,19 +33,28 @@ export class EventService {
   }
 
   async searchEvents(criteria: EventSearchCriteria): Promise<Event[]> {
-    if (
-      criteria.startDate &&
-      criteria.endDate &&
-      criteria.startDate > criteria.endDate
-    ) {
+    const startDate =
+      criteria.startDate !== undefined
+        ? this.validateDateTime(criteria.startDate)
+        : undefined;
+    const endDate =
+      criteria.endDate !== undefined
+        ? this.validateDateTime(criteria.endDate)
+        : undefined;
+    const minPrice =
+      criteria.minPrice !== undefined
+        ? this.validateTicketPrice(criteria.minPrice)
+        : undefined;
+    const maxPrice =
+      criteria.maxPrice !== undefined
+        ? this.validateTicketPrice(criteria.maxPrice)
+        : undefined;
+
+    if (startDate && endDate && startDate > endDate) {
       throw new ValidationError('startDate must be before or equal to endDate');
     }
 
-    if (
-      criteria.minPrice !== undefined &&
-      criteria.maxPrice !== undefined &&
-      criteria.minPrice > criteria.maxPrice
-    ) {
+    if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
       throw new ValidationError('minPrice must not exceed maxPrice');
     }
 
@@ -53,10 +62,10 @@ export class EventService {
       name: this.normalizeOptionalText(criteria.name),
       venue: this.normalizeOptionalText(criteria.venue),
       category: this.normalizeOptionalText(criteria.category)?.toLowerCase(),
-      startDate: criteria.startDate,
-      endDate: criteria.endDate,
-      minPrice: criteria.minPrice,
-      maxPrice: criteria.maxPrice,
+      startDate,
+      endDate,
+      minPrice,
+      maxPrice,
     });
   }
 
