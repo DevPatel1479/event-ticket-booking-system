@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import { BookingService } from '../../services/BookingService';
 import { UnauthorizedError } from '../../domain/errors/DomainError';
+import { BookingService } from '../../services/BookingService';
 import {
   bookingIdParamSchema,
   bookTicketsSchema,
@@ -14,13 +14,11 @@ export class BookingController {
   constructor(private readonly bookingService: BookingService) {}
 
   book = async (req: Request, res: Response): Promise<void> => {
-    if (!req.user) {
-      throw new UnauthorizedError();
-    }
+    const userId = this.requireUserId(req);
     const { id: eventId } = eventIdParamSchema.parse(req.params);
     const { tickets } = bookTicketsSchema.parse(req.body);
     const booking = await this.bookingService.bookTickets(
-      req.user.userId,
+      userId,
       eventId,
       tickets
     );
@@ -28,22 +26,25 @@ export class BookingController {
   };
 
   getMyBookings = async (req: Request, res: Response): Promise<void> => {
-    if (!req.user) {
-      throw new UnauthorizedError();
-    }
-    const bookings = await this.bookingService.getUserBookings(req.user.userId);
+    const userId = this.requireUserId(req);
+    const bookings = await this.bookingService.getUserBookings(userId);
     res.status(200).json(bookings);
   };
 
   cancel = async (req: Request, res: Response): Promise<void> => {
-    if (!req.user) {
-      throw new UnauthorizedError();
-    }
+    const userId = this.requireUserId(req);
     const { id: bookingId } = bookingIdParamSchema.parse(req.params);
     const cancelled = await this.bookingService.cancelBooking(
-      req.user.userId,
+      userId,
       bookingId
     );
     res.status(200).json(cancelled);
   };
+
+  private requireUserId(req: Request): string {
+    if (!req.user) {
+      throw new UnauthorizedError();
+    }
+    return req.user.userId;
+  }
 }
