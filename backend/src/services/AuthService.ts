@@ -50,12 +50,13 @@ export class AuthService {
     email: string;
     password: string;
   } {
+    if (typeof input?.name !== 'string' || !input.name.trim()) {
+      throw new ValidationError('Name is required');
+    }
+
     const name = input.name.trim();
     const email = this.normalizeEmail(input.email);
 
-    if (!name) {
-      throw new ValidationError('Name is required');
-    }
     if (!this.isValidEmail(email)) {
       throw new ValidationError('A valid email address is required');
     }
