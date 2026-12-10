@@ -59,5 +59,25 @@ describe('authMiddleware', () => {
       );
       expect(tokenService.verify).not.toHaveBeenCalled();
     });
+
+    it('forwards token verification errors to next()', () => {
+      const authError = new UnauthorizedError('Invalid token');
+      const tokenService: ITokenService = {
+        sign: vi.fn(),
+        verify: vi.fn().mockImplementation(() => {
+          throw authError;
+        }),
+      };
+      const authenticate = createAuthenticateMiddleware(tokenService);
+
+      const req = {
+        headers: { authorization: 'Bearer invalid-token' },
+      } as unknown as Request;
+      const next = vi.fn() as unknown as NextFunction;
+
+      authenticate(req, {} as Response, next);
+
+      expect(next).toHaveBeenCalledWith(authError);
+    });
   });
 });
