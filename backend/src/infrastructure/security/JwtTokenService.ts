@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { UnauthorizedError } from '../../domain/errors/DomainError';
 import { AuthTokenPayload, ITokenService } from '../../domain/security/ITokenService';
 
 /**
@@ -15,11 +16,15 @@ export class JwtTokenService implements ITokenService {
   }
 
   verify(token: string): AuthTokenPayload {
-    const decoded = jwt.verify(token, this.secret) as AuthTokenPayload;
-    return {
-      userId: decoded.userId,
-      email: decoded.email,
-      role: decoded.role,
-    };
+    try {
+      const decoded = jwt.verify(token, this.secret) as AuthTokenPayload;
+      return {
+        userId: decoded.userId,
+        email: decoded.email,
+        role: decoded.role,
+      };
+    } catch {
+      throw new UnauthorizedError('Invalid or expired authentication token');
+    }
   }
 }
