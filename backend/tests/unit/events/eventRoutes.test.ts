@@ -146,4 +146,35 @@ describe('Event Routes (HTTP)', () => {
       expect(eventServiceMock.listUpcomingEvents).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('GET /api/events/search', () => {
+    it('parses search query parameters and returns matching events', async () => {
+      eventServiceMock.searchEvents.mockResolvedValue([sampleEventResponse]);
+
+      const response = await request(app)
+        .get('/api/events/search')
+        .query({
+          name: 'Summit',
+          venue: 'Grand',
+          category: 'conference',
+          startDate: '2027-01-01T00:00:00.000Z',
+          endDate: '2027-12-31T23:59:59.000Z',
+          minPrice: '20',
+          maxPrice: '200',
+        })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual([sampleEventResponse]);
+      expect(eventServiceMock.searchEvents).toHaveBeenCalledWith({
+        name: 'Summit',
+        venue: 'Grand',
+        category: 'conference',
+        startDate: new Date('2027-01-01T00:00:00.000Z'),
+        endDate: new Date('2027-12-31T23:59:59.000Z'),
+        minPrice: 20,
+        maxPrice: 200,
+      });
+    });
+  });
 });
