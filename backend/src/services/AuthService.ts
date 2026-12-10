@@ -27,31 +27,44 @@ export class AuthService {
   ) {}
 
   async register(input: RegisterInput): Promise<AuthResult> {
-    const trimmedName = input.name.trim();
-    const normalizedEmail = input.email.trim().toLowerCase();
+    const { name, email, password } = this.validateRegistrationInput(input);
 
-    if (!trimmedName) {
+    const existingUser = await this.userRepository.findByEmail(email);
+    if (existingUser) {
+      throw new ConflictError('An account with this email already exists');
+    }
+
+    const passwordHash = await this.passwordHasher.hash(password);
+    const createdUser = await this.userRepository.create({
+      name,
+      email,
+      passwordHash,
+      role: 'USER',
+    });
+
+    return this.buildAuthResult(createdUser);
+  }
+
+  private validateRegistrationInput(input: RegisterInput): {
+    name: string;
+    email: string;
+    password: string;
+  } {
+    const name = input.name.trim();
+    const email = this.normalizeEmail(input.email);
+
+    if (!name) {
       throw new ValidationError('Name is required');
     }
     if (input.password.length < 6) {
       throw new ValidationError('Password must be at least 6 characters long');
     }
 
-    const existingUser = await this.userRepository.findByEmail(normalizedEmail);
-    if (existingUser) {
-      throw new ConflictError('An account with this email already exists');
-    }
+    return { name, email, password: input.password };
+  }
 
-    const passwordHash = await this.passwordHasher.hash(input.password);
-
-    const createdUser = await this.userRepository.create({
-      name: trimmedName,
-      email: normalizedEmail,
-      passwordHash,
-      role: 'USER',
-    });
-
-    return this.buildAuthResult(createdUser);
+  private normalizeEmail(email: string): string {
+    return email.trim().toLowerCase();
   }
 
   private buildAuthResult(user: User): AuthResult {
