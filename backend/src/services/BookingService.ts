@@ -1,5 +1,5 @@
 import { BookingWithEvent } from '../domain/entities/Booking';
-import { ValidationError } from '../domain/errors/DomainError';
+import { NotFoundError, ValidationError } from '../domain/errors/DomainError';
 import { IBookingRepository } from '../domain/repositories/IBookingRepository';
 import { IEventRepository } from '../domain/repositories/IEventRepository';
 
@@ -24,7 +24,11 @@ export class BookingService {
       );
     }
 
-    const event = (await this.eventRepository.findById(eventId))!;
+    const event = await this.eventRepository.findById(eventId);
+    if (!event) {
+      throw new NotFoundError(`Event with id "${eventId}" not found`);
+    }
+
     const totalPrice = Math.round(event.ticketPrice * tickets * 100) / 100;
 
     return this.bookingRepository.createBooking({
