@@ -61,3 +61,10 @@ export const eventIdParamSchema = z.object({
 });
 
 export const updateEventSchema = createEventSchema.partial();
+
+export const addSeatsSchema = z.object({
+  seats: z
+    .number({ required_error: 'Seats must be a whole number of at least 1' })
+    .int('Seats must be a whole number of at least 1')
+    .min(1, 'Seats must be a whole number of at least 1'),
+});

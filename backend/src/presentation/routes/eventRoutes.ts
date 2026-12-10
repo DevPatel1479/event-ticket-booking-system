@@ -20,6 +20,7 @@ export function createEventRouter(
   router.post('/', requireAdmin, asyncHandler(controller.create));
   router.put('/:id', requireAdmin, asyncHandler(controller.update));
   router.delete('/:id', requireAdmin, asyncHandler(controller.remove));
+  router.post('/:id/add-seats', requireAdmin, asyncHandler(controller.addSeats));
 
   return router;
 }
