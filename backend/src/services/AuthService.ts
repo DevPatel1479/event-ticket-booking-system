@@ -27,6 +27,7 @@ export interface AuthResult {
 
 const INVALID_EMAIL_MSG = 'A valid email address is required';
 const INVALID_PASSWORD_MSG = 'Password must be at least 6 characters long';
+const INVALID_CREDENTIALS_MSG = 'Invalid email or password';
 
 /**
  * Application service handling user registration and authentication.
@@ -59,16 +60,11 @@ export class AuthService {
   }
 
   async login(input: LoginInput): Promise<AuthResult> {
-    const email = this.validateAndNormalizeEmail(input?.email);
-    const password = this.requireNonEmptyString(
-      input?.password,
-      'Password is required',
-      false
-    );
+    const { email, password } = this.validateLoginInput(input);
 
     const user = await this.userRepository.findByEmail(email);
     if (!user) {
-      throw new UnauthorizedError('Invalid email or password');
+      throw new UnauthorizedError(INVALID_CREDENTIALS_MSG);
     }
 
     const isPasswordValid = await this.passwordHasher.compare(
@@ -76,10 +72,21 @@ export class AuthService {
       user.passwordHash
     );
     if (!isPasswordValid) {
-      throw new UnauthorizedError('Invalid email or password');
+      throw new UnauthorizedError(INVALID_CREDENTIALS_MSG);
     }
 
     return this.buildAuthResult(user);
+  }
+
+  private validateLoginInput(input: LoginInput): LoginInput {
+    const email = this.validateAndNormalizeEmail(input?.email);
+    const password = this.requireNonEmptyString(
+      input?.password,
+      'Password is required',
+      false
+    );
+
+    return { email, password };
   }
 
   private validateRegistrationInput(input: RegisterInput): RegisterInput {
