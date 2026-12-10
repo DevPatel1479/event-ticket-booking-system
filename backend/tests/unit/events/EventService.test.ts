@@ -322,5 +322,19 @@ describe('EventService', () => {
       expect(eventRepo.addSeats).toHaveBeenCalledWith('event-1', 50);
       expect(result).toEqual(updatedEvent);
     });
+
+    it('throws ValidationError when seats is zero, negative, or fractional', async () => {
+      await expect(eventService.addSeats('event-1', 0)).rejects.toThrow(
+        ValidationError
+      );
+      await expect(eventService.addSeats('event-1', -5)).rejects.toThrow(
+        ValidationError
+      );
+      await expect(eventService.addSeats('event-1', 2.5)).rejects.toThrow(
+        ValidationError
+      );
+
+      expect(eventRepo.addSeats).not.toHaveBeenCalled();
+    });
   });
 });
