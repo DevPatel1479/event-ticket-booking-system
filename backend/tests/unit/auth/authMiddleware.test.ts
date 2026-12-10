@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Request, Response, NextFunction } from 'express';
-import { createAuthenticateMiddleware } from '../../../src/presentation/middlewares/authMiddleware';
+import {
+  createAuthenticateMiddleware,
+  requireRole,
+} from '../../../src/presentation/middlewares/authMiddleware';
 import { ITokenService } from '../../../src/domain/security/ITokenService';
 import { UnauthorizedError } from '../../../src/domain/errors/DomainError';
 
@@ -78,6 +81,20 @@ describe('authMiddleware', () => {
       authenticate(req, {} as Response, next);
 
       expect(next).toHaveBeenCalledWith(authError);
+    });
+  });
+
+  describe('requireRole', () => {
+    it('calls next() when req.user has the required role', () => {
+      const guard = requireRole('ADMIN');
+      const req = {
+        user: { userId: 'admin-1', email: 'admin@example.com', role: 'ADMIN' },
+      } as unknown as Request;
+      const next = vi.fn() as unknown as NextFunction;
+
+      guard(req, {} as Response, next);
+
+      expect(next).toHaveBeenCalledWith();
     });
   });
 });
