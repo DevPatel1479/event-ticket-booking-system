@@ -5,7 +5,10 @@ import { createAuthRouter } from '../../../src/presentation/routes/authRoutes';
 import { AuthController } from '../../../src/presentation/controllers/AuthController';
 import { AuthService } from '../../../src/services/AuthService';
 import { errorHandler } from '../../../src/presentation/middlewares/errorHandler';
-import { ConflictError } from '../../../src/domain/errors/DomainError';
+import {
+  ConflictError,
+  UnauthorizedError,
+} from '../../../src/domain/errors/DomainError';
 
 describe('Auth Routes (HTTP)', () => {
   let authServiceMock: {
@@ -116,6 +119,36 @@ describe('Auth Routes (HTTP)', () => {
       expect(authServiceMock.login).toHaveBeenCalledWith({
         email: 'alice@example.com',
         password: 'Password123!',
+      });
+    });
+
+    it('returns 400 VALIDATION_ERROR when login payload fails Zod validation', async () => {
+      const response = await request(app).post('/api/auth/login').send({
+        email: 'bad-email',
+        password: '',
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
+      expect(authServiceMock.login).not.toHaveBeenCalled();
+    });
+
+    it('returns 401 UNAUTHORIZED when AuthService throws UnauthorizedError', async () => {
+      authServiceMock.login.mockRejectedValue(
+        new UnauthorizedError('Invalid email or password')
+      );
+
+      const response = await request(app).post('/api/auth/login').send({
+        email: 'alice@example.com',
+        password: 'WrongPassword123!',
+      });
+
+      expect(response.status).toBe(401);
+      expect(response.body).toEqual({
+        error: {
+          code: 'UNAUTHORIZED',
+          message: 'Invalid email or password',
+        },
       });
     });
   });
