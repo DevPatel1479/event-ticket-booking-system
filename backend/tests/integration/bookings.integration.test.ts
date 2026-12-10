@@ -156,4 +156,75 @@ describe('Bookings Integration (Neon PostgreSQL)', () => {
     });
     expect(unchanged?.seatsAvailable).toBe(2);
   });
+
+  it('lists user bookings, enforces owner-only cancel, restores seats, prevents double cancel, and preserves totalPrice snapshot', async () => {
+    const eventCode = `BKG-${suffix}-CXL`;
+    createdEventCodes.push(eventCode);
+
+    const event = await prisma.event.create({
+      data: {
+        eventCode,
+        name: 'Symphony Evening',
+        venue: 'Royal Theatre',
+        category: 'theatre',
+        dateTime: new Date('2028-10-10T19:00:00.000Z'),
+        ticketPrice: 100,
+        seatsAvailable: 20,
+      },
+    });
+
+    const bookRes = await request(app)
+      .post(`/api/events/${event.id}/book`)
+      .set('Authorization', `Bearer ${user1Token}`)
+      .send({ tickets: 4 });
+    expect(bookRes.status).toBe(201);
+    const bookingId = bookRes.body.id as string;
+
+    // Simulate admin changing ticketPrice later; booked totalPrice must stay 400
+    await prisma.event.update({
+      where: { id: event.id },
+      data: { ticketPrice: 250 },
+    });
+
+    const myBookingsRes = await request(app)
+      .get('/api/bookings/me')
+      .set('Authorization', `Bearer ${user1Token}`);
+    expect(myBookingsRes.status).toBe(200);
+    const matched = (
+      myBookingsRes.body as Array<{
+        id: string;
+        totalPrice: number;
+        status: string;
+      }>
+    ).find((b) => b.id === bookingId);
+    expect(matched).toMatchObject({
+      id: bookingId,
+      totalPrice: 400,
+      status: 'CONFIRMED',
+    });
+
+    // Another user cannot cancel user1's booking
+    const nonOwnerCancelRes = await request(app)
+      .post(`/api/bookings/${bookingId}/cancel`)
+      .set('Authorization', `Bearer ${user2Token}`);
+    expect(nonOwnerCancelRes.status).toBe(403);
+
+    // Owner cancels booking -> seats restored to 20
+    const cancelRes = await request(app)
+      .post(`/api/bookings/${bookingId}/cancel`)
+      .set('Authorization', `Bearer ${user1Token}`);
+    expect(cancelRes.status).toBe(200);
+    expect(cancelRes.body.status).toBe('CANCELLED');
+
+    const restoredEvent = await prisma.event.findUnique({
+      where: { id: event.id },
+    });
+    expect(restoredEvent?.seatsAvailable).toBe(20);
+
+    // Cannot cancel twice
+    const doubleCancelRes = await request(app)
+      .post(`/api/bookings/${bookingId}/cancel`)
+      .set('Authorization', `Bearer ${user1Token}`);
+    expect(doubleCancelRes.status).toBe(409);
+  });
 });
