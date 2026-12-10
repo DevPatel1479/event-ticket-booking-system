@@ -187,6 +187,20 @@ describe('Event Routes (HTTP)', () => {
       expect(response.body.error.code).toBe('VALIDATION_ERROR');
       expect(eventServiceMock.searchEvents).not.toHaveBeenCalled();
     });
+
+    it('treats date-only endDate query string as end of day (23:59:59.999Z)', async () => {
+      eventServiceMock.searchEvents.mockResolvedValue([sampleEventResponse]);
+
+      const response = await request(app)
+        .get('/api/events/search')
+        .query({ endDate: '2027-06-15' })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(response.status).toBe(200);
+      expect(eventServiceMock.searchEvents).toHaveBeenCalledWith({
+        endDate: new Date('2027-06-15T23:59:59.999Z'),
+      });
+    });
   });
 
   describe('PUT /api/events/:id', () => {
