@@ -56,11 +56,18 @@ export class AuthService {
     if (!name) {
       throw new ValidationError('Name is required');
     }
+    if (!this.isValidEmail(email)) {
+      throw new ValidationError('A valid email address is required');
+    }
     if (input.password.length < 6) {
       throw new ValidationError('Password must be at least 6 characters long');
     }
 
     return { name, email, password: input.password };
+  }
+
+  private isValidEmail(email: string): boolean {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   }
 
   private normalizeEmail(email: string): string {
