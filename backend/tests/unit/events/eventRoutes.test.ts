@@ -1,0 +1,93 @@
+import express from 'express';
+import request from 'supertest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { JwtTokenService } from '../../../src/infrastructure/security/JwtTokenService';
+import { createAuthenticateMiddleware } from '../../../src/presentation/middlewares/authMiddleware';
+import { errorHandler } from '../../../src/presentation/middlewares/errorHandler';
+import { EventController } from '../../../src/presentation/controllers/EventController';
+import { createEventRouter } from '../../../src/presentation/routes/eventRoutes';
+import { EventService } from '../../../src/services/EventService';
+
+describe('Event Routes (HTTP)', () => {
+  const tokenService = new JwtTokenService('test-event-route-secret', '1h');
+  const adminToken = tokenService.sign({
+    userId: 'admin-1',
+    email: 'admin@example.com',
+    role: 'ADMIN',
+  });
+
+  let eventServiceMock: {
+    createEvent: ReturnType<typeof vi.fn>;
+    listUpcomingEvents: ReturnType<typeof vi.fn>;
+    searchEvents: ReturnType<typeof vi.fn>;
+    updateEvent: ReturnType<typeof vi.fn>;
+    deleteEvent: ReturnType<typeof vi.fn>;
+    addSeats: ReturnType<typeof vi.fn>;
+  };
+  let app: express.Express;
+
+  const sampleEventResponse = {
+    id: '550e8400-e29b-41d4-a716-446655440000',
+    eventCode: 'CONF-2027',
+    name: 'Tech Summit 2027',
+    venue: 'Grand Hall',
+    category: 'conference',
+    dateTime: '2027-06-15T18:00:00.000Z',
+    ticketPrice: 99.5,
+    seatsAvailable: 120,
+    createdAt: '2026-12-10T10:00:00.000Z',
+    updatedAt: '2026-12-10T10:00:00.000Z',
+  };
+
+  beforeEach(() => {
+    eventServiceMock = {
+      createEvent: vi.fn(),
+      listUpcomingEvents: vi.fn(),
+      searchEvents: vi.fn(),
+      updateEvent: vi.fn(),
+      deleteEvent: vi.fn(),
+      addSeats: vi.fn(),
+    };
+
+    const authenticate = createAuthenticateMiddleware(tokenService);
+    const controller = new EventController(
+      eventServiceMock as unknown as EventService
+    );
+
+    app = express();
+    app.use(express.json());
+    app.use('/api/events', createEventRouter(controller, authenticate));
+    app.use(errorHandler);
+  });
+
+  describe('POST /api/events', () => {
+    it('creates a new event and returns 201 when authenticated as ADMIN', async () => {
+      eventServiceMock.createEvent.mockResolvedValue(sampleEventResponse);
+
+      const response = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: 'CONF-2027',
+          name: 'Tech Summit 2027',
+          venue: 'Grand Hall',
+          category: 'conference',
+          dateTime: '2027-06-15T18:00:00.000Z',
+          ticketPrice: 99.5,
+          seatsAvailable: 120,
+        });
+
+      expect(response.status).toBe(201);
+      expect(response.body).toEqual(sampleEventResponse);
+      expect(eventServiceMock.createEvent).toHaveBeenCalledWith({
+        eventCode: 'CONF-2027',
+        name: 'Tech Summit 2027',
+        venue: 'Grand Hall',
+        category: 'conference',
+        dateTime: new Date('2027-06-15T18:00:00.000Z'),
+        ticketPrice: 99.5,
+        seatsAvailable: 120,
+      });
+    });
+  });
+});
