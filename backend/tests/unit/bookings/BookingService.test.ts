@@ -212,5 +212,15 @@ describe('BookingService', () => {
         vi.useRealTimers();
       }
     });
+
+    it('throws NotFoundError when booking does not exist', async () => {
+      bookingRepo.findByIdWithEvent.mockResolvedValue(null);
+
+      await expect(
+        bookingService.cancelBooking('user-1', 'missing-booking')
+      ).rejects.toThrow(NotFoundError);
+
+      expect(bookingRepo.cancelBooking).not.toHaveBeenCalled();
+    });
   });
 });
