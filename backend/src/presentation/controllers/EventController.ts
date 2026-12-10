@@ -1,0 +1,16 @@
+import { Request, Response } from 'express';
+import { EventService } from '../../services/EventService';
+import { createEventSchema } from '../validators/eventValidators';
+
+/**
+ * HTTP controller adapting /api/events requests to EventService use cases.
+ */
+export class EventController {
+  constructor(private readonly eventService: EventService) {}
+
+  create = async (req: Request, res: Response): Promise<void> => {
+    const payload = createEventSchema.parse(req.body);
+    const created = await this.eventService.createEvent(payload);
+    res.status(201).json(created);
+  };
+}
