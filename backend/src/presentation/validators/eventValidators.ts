@@ -3,23 +3,17 @@ import { z } from 'zod';
 const emptyStringToUndefined = (value: unknown) =>
   typeof value === 'string' && value.trim() === '' ? undefined : value;
 
+const requiredText = (message: string) =>
+  z.string({ required_error: message }).trim().min(1, message);
+
+const optionalText = () =>
+  z.preprocess(emptyStringToUndefined, z.string().trim().optional());
+
 export const createEventSchema = z.object({
-  eventCode: z
-    .string({ required_error: 'Event code is required' })
-    .trim()
-    .min(1, 'Event code is required'),
-  name: z
-    .string({ required_error: 'Event name is required' })
-    .trim()
-    .min(1, 'Event name is required'),
-  venue: z
-    .string({ required_error: 'Venue is required' })
-    .trim()
-    .min(1, 'Venue is required'),
-  category: z
-    .string({ required_error: 'Category is required' })
-    .trim()
-    .min(1, 'Category is required'),
+  eventCode: requiredText('Event code is required'),
+  name: requiredText('Event name is required'),
+  venue: requiredText('Venue is required'),
+  category: requiredText('Category is required'),
   dateTime: z.coerce.date({
     required_error: 'A valid event date and time is required',
     invalid_type_error: 'A valid event date and time is required',
@@ -35,9 +29,9 @@ export const createEventSchema = z.object({
 });
 
 export const searchEventsQuerySchema = z.object({
-  name: z.preprocess(emptyStringToUndefined, z.string().trim().optional()),
-  venue: z.preprocess(emptyStringToUndefined, z.string().trim().optional()),
-  category: z.preprocess(emptyStringToUndefined, z.string().trim().optional()),
+  name: optionalText(),
+  venue: optionalText(),
+  category: optionalText(),
   startDate: z.preprocess(
     emptyStringToUndefined,
     z.coerce.date({ invalid_type_error: 'Invalid startDate' }).optional()
