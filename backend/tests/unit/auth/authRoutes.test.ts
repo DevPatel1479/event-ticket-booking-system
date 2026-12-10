@@ -58,4 +58,32 @@ describe('Auth Routes (HTTP)', () => {
       });
     });
   });
+
+  describe('POST /api/auth/login', () => {
+    it('returns 200 with user and token when credentials are valid', async () => {
+      const authResult = {
+        token: 'login-jwt-token',
+        user: {
+          id: 'user-1',
+          name: 'Alice',
+          email: 'alice@example.com',
+          role: 'USER',
+          createdAt: '2026-12-10T10:00:00.000Z',
+        },
+      };
+      authServiceMock.login.mockResolvedValue(authResult);
+
+      const response = await request(app).post('/api/auth/login').send({
+        email: 'alice@example.com',
+        password: 'Password123!',
+      });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual(authResult);
+      expect(authServiceMock.login).toHaveBeenCalledWith({
+        email: 'alice@example.com',
+        password: 'Password123!',
+      });
+    });
+  });
 });
