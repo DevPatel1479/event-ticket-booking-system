@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { AuthService } from '../../../src/services/AuthService';
+import { AuthService, RegisterInput } from '../../../src/services/AuthService';
 import { IUserRepository } from '../../../src/domain/repositories/IUserRepository';
 import { IPasswordHasher } from '../../../src/domain/security/IPasswordHasher';
 import { ITokenService } from '../../../src/domain/security/ITokenService';
@@ -153,6 +153,15 @@ describe('AuthService', () => {
           email: 'alice@example.com',
           password: '      ',
         })
+      ).rejects.toThrow(ValidationError);
+    });
+
+    it('throws ValidationError when name is missing', async () => {
+      await expect(
+        authService.register({
+          email: 'alice@example.com',
+          password: 'Password123!',
+        } as unknown as RegisterInput)
       ).rejects.toThrow(ValidationError);
     });
   });
