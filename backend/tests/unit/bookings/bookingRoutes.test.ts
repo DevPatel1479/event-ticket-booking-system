@@ -128,4 +128,35 @@ describe('Booking Routes (HTTP)', () => {
       expect(bookingServiceMock.getUserBookings).toHaveBeenCalledWith('user-1');
     });
   });
+
+  describe('POST /api/bookings/:id/cancel', () => {
+    it('cancels booking (200) for authenticated user and rejects 401 or invalid UUID (400)', async () => {
+      const unauthRes = await request(app).post(
+        `/api/bookings/${bookingId}/cancel`
+      );
+      expect(unauthRes.status).toBe(401);
+
+      const badIdRes = await request(app)
+        .post('/api/bookings/not-a-uuid/cancel')
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(badIdRes.status).toBe(400);
+
+      const cancelledResponse = {
+        ...sampleBookingResponse,
+        status: 'CANCELLED',
+      };
+      bookingServiceMock.cancelBooking.mockResolvedValue(cancelledResponse);
+
+      const okRes = await request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(okRes.status).toBe(200);
+      expect(okRes.body).toEqual(cancelledResponse);
+      expect(bookingServiceMock.cancelBooking).toHaveBeenCalledWith(
+        'user-1',
+        bookingId
+      );
+    });
+  });
 });
