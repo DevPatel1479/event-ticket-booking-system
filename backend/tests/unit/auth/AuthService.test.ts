@@ -281,5 +281,22 @@ describe('AuthService', () => {
 
       expect(userRepo.findByEmail).not.toHaveBeenCalled();
     });
+
+    it('throws ValidationError when email is missing or invalid without querying repository', async () => {
+      await expect(
+        authService.login({
+          password: 'Password123!',
+        } as unknown as LoginInput)
+      ).rejects.toThrow(ValidationError);
+
+      await expect(
+        authService.login({
+          email: 'not-an-email',
+          password: 'Password123!',
+        })
+      ).rejects.toThrow(ValidationError);
+
+      expect(userRepo.findByEmail).not.toHaveBeenCalled();
+    });
   });
 });
