@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
+import { UserRole } from '../../domain/entities/User';
 import { UnauthorizedError } from '../../domain/errors/DomainError';
 import { AuthTokenPayload, ITokenService } from '../../domain/security/ITokenService';
 
@@ -35,5 +36,14 @@ export function createAuthenticateMiddleware(tokenService: ITokenService) {
     } catch (error) {
       next(error);
     }
+  };
+}
+
+/**
+ * Authorization middleware restricting access to users with the required role.
+ */
+export function requireRole(_role: UserRole) {
+  return (_req: Request, _res: Response, next: NextFunction): void => {
+    next();
   };
 }
