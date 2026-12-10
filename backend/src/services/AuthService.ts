@@ -1,5 +1,9 @@
 import { PublicUser, User } from '../domain/entities/User';
-import { ConflictError, ValidationError } from '../domain/errors/DomainError';
+import {
+  ConflictError,
+  ForbiddenError,
+  ValidationError,
+} from '../domain/errors/DomainError';
 import { IUserRepository } from '../domain/repositories/IUserRepository';
 import { IPasswordHasher } from '../domain/security/IPasswordHasher';
 import { ITokenService } from '../domain/security/ITokenService';
@@ -46,6 +50,13 @@ export class AuthService {
   }
 
   private validateRegistrationInput(input: RegisterInput): RegisterInput {
+    const requestedRole = (input as RegisterInput & { role?: unknown })?.role;
+    if (requestedRole !== undefined && requestedRole !== 'USER') {
+      throw new ForbiddenError(
+        'Cannot self-assign privileged roles during registration'
+      );
+    }
+
     const name = this.requireNonEmptyString(input?.name, 'Name is required');
     const rawEmail = this.requireNonEmptyString(
       input?.email,
