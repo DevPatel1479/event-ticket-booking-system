@@ -4,7 +4,10 @@ import { IUserRepository } from '../../src/domain/repositories/IUserRepository';
 import { IPasswordHasher } from '../../src/domain/security/IPasswordHasher';
 import { ITokenService } from '../../src/domain/security/ITokenService';
 import { User } from '../../src/domain/entities/User';
-import { ConflictError } from '../../src/domain/errors/DomainError';
+import {
+  ConflictError,
+  ValidationError,
+} from '../../src/domain/errors/DomainError';
 
 describe('AuthService', () => {
   let userRepo: {
@@ -105,6 +108,24 @@ describe('AuthService', () => {
 
       expect(passwordHasher.hash).not.toHaveBeenCalled();
       expect(userRepo.create).not.toHaveBeenCalled();
+    });
+
+    it('throws ValidationError if name is blank or password is shorter than 6 characters', async () => {
+      await expect(
+        authService.register({
+          name: '   ',
+          email: 'alice@example.com',
+          password: 'Password123!',
+        })
+      ).rejects.toThrow(ValidationError);
+
+      await expect(
+        authService.register({
+          name: 'Alice',
+          email: 'alice@example.com',
+          password: '123',
+        })
+      ).rejects.toThrow(ValidationError);
     });
   });
 });
