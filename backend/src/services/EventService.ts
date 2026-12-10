@@ -15,44 +15,61 @@ export class EventService {
   constructor(private readonly eventRepository: IEventRepository) {}
 
   async createEvent(input: CreateEventInput): Promise<Event> {
-    const eventCode = this.requireText(
-      input?.eventCode,
-      'Event code is required'
-    ).toUpperCase();
-    const name = this.requireText(input?.name, 'Event name is required');
-    const venue = this.requireText(input?.venue, 'Venue is required');
-    const category = this.requireText(
-      input?.category,
-      'Category is required'
-    ).toLowerCase();
+    const data = this.validateCreateInput(input);
 
-    if (
-      !(input.dateTime instanceof Date) ||
-      Number.isNaN(input.dateTime.getTime())
-    ) {
+    const existing = await this.eventRepository.findByEventCode(data.eventCode);
+    if (existing) {
+      throw new ConflictError(
+        `Event with code "${data.eventCode}" already exists`
+      );
+    }
+
+    return this.eventRepository.create(data);
+  }
+
+  private validateCreateInput(input: CreateEventInput): CreateEventData {
+    return {
+      eventCode: this.normalizeEventCode(input?.eventCode),
+      name: this.requireText(input?.name, 'Event name is required'),
+      venue: this.requireText(input?.venue, 'Venue is required'),
+      category: this.normalizeCategory(input?.category),
+      dateTime: this.validateDateTime(input?.dateTime),
+      ticketPrice: this.validateTicketPrice(input?.ticketPrice),
+      seatsAvailable: this.validateSeatsCount(input?.seatsAvailable, 0),
+    };
+  }
+
+  private normalizeEventCode(value: unknown): string {
+    return this.requireText(value, 'Event code is required').toUpperCase();
+  }
+
+  private normalizeCategory(value: unknown): string {
+    return this.requireText(value, 'Category is required').toLowerCase();
+  }
+
+  private validateDateTime(value: unknown): Date {
+    if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
       throw new ValidationError('A valid event date and time is required');
     }
-    if (typeof input.ticketPrice !== 'number' || !Number.isFinite(input.ticketPrice) || input.ticketPrice < 0) {
+    return value;
+  }
+
+  private validateTicketPrice(value: unknown): number {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
       throw new ValidationError('Ticket price must be a non-negative number');
     }
-    if (!Number.isInteger(input.seatsAvailable) || input.seatsAvailable < 0) {
-      throw new ValidationError('Seats available must be a non-negative whole number');
-    }
+    return value;
+  }
 
-    const existing = await this.eventRepository.findByEventCode(eventCode);
-    if (existing) {
-      throw new ConflictError(`Event with code "${eventCode}" already exists`);
+  private validateSeatsCount(value: unknown, minSeats: number): number {
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < minSeats) {
+      throw new ValidationError(
+        minSeats === 0
+          ? 'Seats available must be a non-negative whole number'
+          : `Seats must be a whole number of at least ${minSeats}`
+      );
     }
-
-    return this.eventRepository.create({
-      eventCode,
-      name,
-      venue,
-      category,
-      dateTime: input.dateTime,
-      ticketPrice: input.ticketPrice,
-      seatsAvailable: input.seatsAvailable,
-    });
+    return value;
   }
 
   private requireText(value: unknown, message: string): string {

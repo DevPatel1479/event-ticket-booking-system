@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { EventService } from '../../../src/services/EventService';
+import {
+  CreateEventInput,
+  EventService,
+} from '../../../src/services/EventService';
 import { IEventRepository } from '../../../src/domain/repositories/IEventRepository';
 import { Event } from '../../../src/domain/entities/Event';
 import {
@@ -39,6 +42,21 @@ describe('EventService', () => {
     updatedAt: new Date('2026-12-10T10:00:00.000Z'),
   };
 
+  function buildCreateInput(
+    overrides: Partial<CreateEventInput> = {}
+  ): CreateEventInput {
+    return {
+      eventCode: 'CONF-2027',
+      name: 'Tech Summit 2027',
+      venue: 'Grand Hall',
+      category: 'conference',
+      dateTime: futureDate,
+      ticketPrice: 99.5,
+      seatsAvailable: 120,
+      ...overrides,
+    };
+  }
+
   beforeEach(() => {
     eventRepo = createMockEventRepository();
     eventService = new EventService(eventRepo as unknown as IEventRepository);
@@ -49,26 +67,17 @@ describe('EventService', () => {
       eventRepo.findByEventCode.mockResolvedValue(null);
       eventRepo.create.mockResolvedValue(sampleEvent);
 
-      const created = await eventService.createEvent({
-        eventCode: '  conf-2027  ',
-        name: '  Tech Summit 2027  ',
-        venue: '  Grand Hall  ',
-        category: '  Conference  ',
-        dateTime: futureDate,
-        ticketPrice: 99.5,
-        seatsAvailable: 120,
-      });
+      const created = await eventService.createEvent(
+        buildCreateInput({
+          eventCode: '  conf-2027  ',
+          name: '  Tech Summit 2027  ',
+          venue: '  Grand Hall  ',
+          category: '  Conference  ',
+        })
+      );
 
       expect(eventRepo.findByEventCode).toHaveBeenCalledWith('CONF-2027');
-      expect(eventRepo.create).toHaveBeenCalledWith({
-        eventCode: 'CONF-2027',
-        name: 'Tech Summit 2027',
-        venue: 'Grand Hall',
-        category: 'conference',
-        dateTime: futureDate,
-        ticketPrice: 99.5,
-        seatsAvailable: 120,
-      });
+      expect(eventRepo.create).toHaveBeenCalledWith(buildCreateInput());
       expect(created).toEqual(sampleEvent);
     });
 
@@ -76,66 +85,38 @@ describe('EventService', () => {
       eventRepo.findByEventCode.mockResolvedValue(sampleEvent);
 
       await expect(
-        eventService.createEvent({
-          eventCode: 'conf-2027',
-          name: 'Another Summit',
-          venue: 'Main Arena',
-          category: 'conference',
-          dateTime: futureDate,
-          ticketPrice: 50,
-          seatsAvailable: 100,
-        })
+        eventService.createEvent(buildCreateInput({ eventCode: 'conf-2027' }))
       ).rejects.toThrow(ConflictError);
 
       expect(eventRepo.create).not.toHaveBeenCalled();
     });
 
     it('throws ValidationError when eventCode, name, venue, or category is blank', async () => {
-      const base = {
-        eventCode: 'CONF-2027',
-        name: 'Tech Summit 2027',
-        venue: 'Grand Hall',
-        category: 'conference',
-        dateTime: futureDate,
-        ticketPrice: 99.5,
-        seatsAvailable: 120,
-      };
-
       await expect(
-        eventService.createEvent({ ...base, eventCode: '   ' })
+        eventService.createEvent(buildCreateInput({ eventCode: '   ' }))
       ).rejects.toThrow(ValidationError);
       await expect(
-        eventService.createEvent({ ...base, name: '   ' })
+        eventService.createEvent(buildCreateInput({ name: '   ' }))
       ).rejects.toThrow(ValidationError);
       await expect(
-        eventService.createEvent({ ...base, venue: '' })
+        eventService.createEvent(buildCreateInput({ venue: '' }))
       ).rejects.toThrow(ValidationError);
       await expect(
-        eventService.createEvent({ ...base, category: '   ' })
+        eventService.createEvent(buildCreateInput({ category: '   ' }))
       ).rejects.toThrow(ValidationError);
 
       expect(eventRepo.create).not.toHaveBeenCalled();
     });
 
     it('throws ValidationError when ticketPrice is negative or seatsAvailable is invalid', async () => {
-      const base = {
-        eventCode: 'CONF-2027',
-        name: 'Tech Summit 2027',
-        venue: 'Grand Hall',
-        category: 'conference',
-        dateTime: futureDate,
-        ticketPrice: 99.5,
-        seatsAvailable: 120,
-      };
-
       await expect(
-        eventService.createEvent({ ...base, ticketPrice: -10 })
+        eventService.createEvent(buildCreateInput({ ticketPrice: -10 }))
       ).rejects.toThrow(ValidationError);
       await expect(
-        eventService.createEvent({ ...base, seatsAvailable: -1 })
+        eventService.createEvent(buildCreateInput({ seatsAvailable: -1 }))
       ).rejects.toThrow(ValidationError);
       await expect(
-        eventService.createEvent({ ...base, seatsAvailable: 10.5 })
+        eventService.createEvent(buildCreateInput({ seatsAvailable: 10.5 }))
       ).rejects.toThrow(ValidationError);
 
       expect(eventRepo.create).not.toHaveBeenCalled();
@@ -143,15 +124,9 @@ describe('EventService', () => {
 
     it('throws ValidationError when dateTime is invalid', async () => {
       await expect(
-        eventService.createEvent({
-          eventCode: 'CONF-2027',
-          name: 'Tech Summit 2027',
-          venue: 'Grand Hall',
-          category: 'conference',
-          dateTime: new Date('invalid-date'),
-          ticketPrice: 99.5,
-          seatsAvailable: 120,
-        })
+        eventService.createEvent(
+          buildCreateInput({ dateTime: new Date('invalid-date') })
+        )
       ).rejects.toThrow(ValidationError);
 
       expect(eventRepo.create).not.toHaveBeenCalled();
