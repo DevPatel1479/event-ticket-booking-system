@@ -2,6 +2,7 @@ import { PublicUser, User } from '../domain/entities/User';
 import {
   ConflictError,
   ForbiddenError,
+  UnauthorizedError,
   ValidationError,
 } from '../domain/errors/DomainError';
 import { IUserRepository } from '../domain/repositories/IUserRepository';
@@ -59,7 +60,11 @@ export class AuthService {
 
   async login(input: LoginInput): Promise<AuthResult> {
     const email = this.validateAndNormalizeEmail(input?.email);
-    const user = (await this.userRepository.findByEmail(email))!;
+    const user = await this.userRepository.findByEmail(email);
+    if (!user) {
+      throw new UnauthorizedError('Invalid email or password');
+    }
+
     await this.passwordHasher.compare(input.password, user.passwordHash);
 
     return this.buildAuthResult(user);
