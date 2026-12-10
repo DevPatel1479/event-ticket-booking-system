@@ -127,5 +127,23 @@ describe('AuthService', () => {
         })
       ).rejects.toThrow(ValidationError);
     });
+
+    it('throws ValidationError if email format is invalid', async () => {
+      await expect(
+        authService.register({
+          name: 'Alice',
+          email: 'not-an-email',
+          password: 'Password123!',
+        })
+      ).rejects.toThrow(ValidationError);
+
+      await expect(
+        authService.register({
+          name: 'Alice',
+          email: '   ',
+          password: 'Password123!',
+        })
+      ).rejects.toThrow(ValidationError);
+    });
   });
 });
