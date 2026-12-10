@@ -5,6 +5,7 @@ import { IEventRepository } from '../../../src/domain/repositories/IEventReposit
 import { Event } from '../../../src/domain/entities/Event';
 import { BookingWithEvent } from '../../../src/domain/entities/Booking';
 import {
+  ConflictError,
   NotFoundError,
   ValidationError,
 } from '../../../src/domain/errors/DomainError';
@@ -139,6 +140,19 @@ describe('BookingService', () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it('throws ConflictError when requested tickets exceed seatsAvailable', async () => {
+      eventRepo.findById.mockResolvedValue({
+        ...upcomingEvent,
+        seatsAvailable: 2,
+      });
+
+      await expect(
+        bookingService.bookTickets('user-1', 'event-1', 3)
+      ).rejects.toThrow(ConflictError);
+
+      expect(bookingRepo.createBooking).not.toHaveBeenCalled();
     });
   });
 });
