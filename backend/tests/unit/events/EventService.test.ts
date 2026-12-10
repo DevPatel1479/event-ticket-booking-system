@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { EventService } from '../../../src/services/EventService';
 import { IEventRepository } from '../../../src/domain/repositories/IEventRepository';
 import { Event } from '../../../src/domain/entities/Event';
+import { ConflictError } from '../../../src/domain/errors/DomainError';
 
 function createMockEventRepository() {
   return {
@@ -66,6 +67,24 @@ describe('EventService', () => {
         seatsAvailable: 120,
       });
       expect(created).toEqual(sampleEvent);
+    });
+
+    it('throws ConflictError when an event with the same eventCode already exists', async () => {
+      eventRepo.findByEventCode.mockResolvedValue(sampleEvent);
+
+      await expect(
+        eventService.createEvent({
+          eventCode: 'conf-2027',
+          name: 'Another Summit',
+          venue: 'Main Arena',
+          category: 'conference',
+          dateTime: futureDate,
+          ticketPrice: 50,
+          seatsAvailable: 100,
+        })
+      ).rejects.toThrow(ConflictError);
+
+      expect(eventRepo.create).not.toHaveBeenCalled();
     });
   });
 });
