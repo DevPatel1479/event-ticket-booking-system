@@ -56,4 +56,8 @@ export class BookingService {
       bookedAt: now,
     });
   }
+
+  async getUserBookings(userId: string): Promise<BookingWithEvent[]> {
+    return this.bookingRepository.findByUserId(userId);
+  }
 }
