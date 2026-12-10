@@ -179,5 +179,23 @@ describe('EventService', () => {
       });
       expect(results).toEqual([sampleEvent]);
     });
+
+    it('throws ValidationError when date range or price range is inverted', async () => {
+      await expect(
+        eventService.searchEvents({
+          startDate: new Date('2027-12-31T00:00:00.000Z'),
+          endDate: new Date('2027-01-01T00:00:00.000Z'),
+        })
+      ).rejects.toThrow(ValidationError);
+
+      await expect(
+        eventService.searchEvents({
+          minPrice: 200,
+          maxPrice: 50,
+        })
+      ).rejects.toThrow(ValidationError);
+
+      expect(eventRepo.search).not.toHaveBeenCalled();
+    });
   });
 });
