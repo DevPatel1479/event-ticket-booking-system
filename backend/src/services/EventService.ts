@@ -23,14 +23,7 @@ export class EventService {
 
   async createEvent(input: CreateEventInput): Promise<Event> {
     const data = this.validateCreateInput(input);
-
-    const existing = await this.eventRepository.findByEventCode(data.eventCode);
-    if (existing) {
-      throw new ConflictError(
-        `Event with code "${data.eventCode}" already exists`
-      );
-    }
-
+    await this.ensureUniqueEventCode(data.eventCode);
     return this.eventRepository.create(data);
   }
 
@@ -39,27 +32,22 @@ export class EventService {
   }
 
   async searchEvents(criteria: EventSearchCriteria): Promise<Event[]> {
-    const startDate =
-      criteria.startDate !== undefined
-        ? this.validateDateTime(criteria.startDate)
-        : undefined;
-    const endDate =
-      criteria.endDate !== undefined
-        ? this.validateDateTime(criteria.endDate)
-        : undefined;
-    const minPrice =
-      criteria.minPrice !== undefined
-        ? this.validateTicketPrice(criteria.minPrice)
-        : undefined;
-    const maxPrice =
-      criteria.maxPrice !== undefined
-        ? this.validateTicketPrice(criteria.maxPrice)
-        : undefined;
+    const startDate = this.validateOptional(criteria.startDate, (v) =>
+      this.validateDateTime(v)
+    );
+    const endDate = this.validateOptional(criteria.endDate, (v) =>
+      this.validateDateTime(v)
+    );
+    const minPrice = this.validateOptional(criteria.minPrice, (v) =>
+      this.validateTicketPrice(v)
+    );
+    const maxPrice = this.validateOptional(criteria.maxPrice, (v) =>
+      this.validateTicketPrice(v)
+    );
 
     if (startDate && endDate && startDate > endDate) {
       throw new ValidationError('startDate must be before or equal to endDate');
     }
-
     if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
       throw new ValidationError('minPrice must not exceed maxPrice');
     }
@@ -81,17 +69,47 @@ export class EventService {
       throw new NotFoundError(`Event with id "${id}" not found`);
     }
 
+    const data = this.buildUpdateData(input);
+    if (Object.keys(data).length === 0) {
+      throw new ValidationError(
+        'At least one field must be provided for update'
+      );
+    }
+
+    if (data.eventCode) {
+      await this.ensureUniqueEventCode(data.eventCode, id);
+    }
+
+    return this.eventRepository.update(id, data);
+  }
+
+  private async ensureUniqueEventCode(
+    eventCode: string,
+    excludeEventId?: string
+  ): Promise<void> {
+    const existing = await this.eventRepository.findByEventCode(eventCode);
+    if (existing && existing.id !== excludeEventId) {
+      throw new ConflictError(`Event with code "${eventCode}" already exists`);
+    }
+  }
+
+  private validateCreateInput(input: CreateEventInput): CreateEventData {
+    return {
+      eventCode: this.normalizeEventCode(input?.eventCode),
+      name: this.requireText(input?.name, 'Event name is required'),
+      venue: this.requireText(input?.venue, 'Venue is required'),
+      category: this.normalizeCategory(input?.category),
+      dateTime: this.validateDateTime(input?.dateTime),
+      ticketPrice: this.validateTicketPrice(input?.ticketPrice),
+      seatsAvailable: this.validateSeatsCount(input?.seatsAvailable, 0),
+    };
+  }
+
+  private buildUpdateData(input: UpdateEventInput): UpdateEventData {
     const data: UpdateEventData = {};
+
     if (input.eventCode !== undefined) {
       data.eventCode = this.normalizeEventCode(input.eventCode);
-      const codeOwner = await this.eventRepository.findByEventCode(
-        data.eventCode
-      );
-      if (codeOwner && codeOwner.id !== id) {
-        throw new ConflictError(
-          `Event with code "${data.eventCode}" already exists`
-        );
-      }
     }
     if (input.name !== undefined) {
       data.name = this.requireText(input.name, 'Event name is required');
@@ -112,28 +130,19 @@ export class EventService {
       data.seatsAvailable = this.validateSeatsCount(input.seatsAvailable, 0);
     }
 
-    if (Object.keys(data).length === 0) {
-      throw new ValidationError('At least one field must be provided for update');
-    }
+    return data;
+  }
 
-    return this.eventRepository.update(id, data);
+  private validateOptional<T, R>(
+    value: T | undefined,
+    validator: (val: T) => R
+  ): R | undefined {
+    return value !== undefined ? validator(value) : undefined;
   }
 
   private normalizeOptionalText(value?: string): string | undefined {
     const trimmed = value?.trim();
     return trimmed ? trimmed : undefined;
-  }
-
-  private validateCreateInput(input: CreateEventInput): CreateEventData {
-    return {
-      eventCode: this.normalizeEventCode(input?.eventCode),
-      name: this.requireText(input?.name, 'Event name is required'),
-      venue: this.requireText(input?.venue, 'Venue is required'),
-      category: this.normalizeCategory(input?.category),
-      dateTime: this.validateDateTime(input?.dateTime),
-      ticketPrice: this.validateTicketPrice(input?.ticketPrice),
-      seatsAvailable: this.validateSeatsCount(input?.seatsAvailable, 0),
-    };
   }
 
   private normalizeEventCode(value: unknown): string {
