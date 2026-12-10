@@ -79,6 +79,12 @@ export class BookingService {
       throw new ConflictError('Booking is already cancelled');
     }
 
+    if (booking.event.dateTime <= new Date()) {
+      throw new ValidationError(
+        'Cannot cancel a booking after the event has started'
+      );
+    }
+
     return this.bookingRepository.cancelBooking(bookingId);
   }
 }
