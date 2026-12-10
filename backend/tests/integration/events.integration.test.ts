@@ -118,4 +118,68 @@ describe('Events Integration (Neon PostgreSQL)', () => {
       });
     expect(dupRes.status).toBe(409);
   });
+
+  it('lists only upcoming events via GET /api/events and searches by name, venue, category, date range, and price range', async () => {
+    const pastCode = `INT-${suffix}-PAST`;
+    const upcomingCode = `INT-${suffix}-UP`;
+    createdEventCodes.push(pastCode, upcomingCode);
+
+    await prisma.event.createMany({
+      data: [
+        {
+          eventCode: pastCode,
+          name: 'Past Jazz Night',
+          venue: 'Old Club',
+          category: 'concert',
+          dateTime: new Date('2020-01-01T18:00:00.000Z'),
+          ticketPrice: 40,
+          seatsAvailable: 20,
+        },
+        {
+          eventCode: upcomingCode,
+          name: 'Future Symphony Gala',
+          venue: 'Symphony Hall',
+          category: 'theatre',
+          dateTime: new Date('2028-05-10T19:00:00.000Z'),
+          ticketPrice: 150,
+          seatsAvailable: 80,
+        },
+      ],
+    });
+
+    const listRes = await request(app)
+      .get('/api/events')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(listRes.status).toBe(200);
+    const listedCodes = (listRes.body as Array<{ eventCode: string }>).map(
+      (e) => e.eventCode
+    );
+    expect(listedCodes).toContain(upcomingCode);
+    expect(listedCodes).not.toContain(pastCode);
+
+    const searchRes = await request(app)
+      .get('/api/events/search')
+      .query({
+        name: 'Symphony',
+        venue: 'Hall',
+        category: 'theatre',
+        startDate: '2028-01-01T00:00:00.000Z',
+        endDate: '2028-12-31T23:59:59.000Z',
+        minPrice: '100',
+        maxPrice: '200',
+      })
+      .set('Authorization', `Bearer ${userToken}`);
+
+    expect(searchRes.status).toBe(200);
+    expect(
+      (searchRes.body as Array<{ eventCode: string }>).some(
+        (e) => e.eventCode === upcomingCode
+      )
+    ).toBe(true);
+    expect(
+      (searchRes.body as Array<{ eventCode: string }>).some(
+        (e) => e.eventCode === pastCode
+      )
+    ).toBe(false);
+  });
 });
