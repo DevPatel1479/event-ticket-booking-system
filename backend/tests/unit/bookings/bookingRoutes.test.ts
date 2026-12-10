@@ -87,5 +87,26 @@ describe('Booking Routes (HTTP)', () => {
         2
       );
     });
+
+    it('returns 401 when unauthenticated and 400 on invalid UUID or ticket count', async () => {
+      const unauthRes = await request(app)
+        .post(`/api/events/${eventId}/book`)
+        .send({ tickets: 2 });
+      expect(unauthRes.status).toBe(401);
+
+      const badIdRes = await request(app)
+        .post('/api/events/not-a-uuid/book')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 2 });
+      expect(badIdRes.status).toBe(400);
+
+      const badTicketsRes = await request(app)
+        .post(`/api/events/${eventId}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 0 });
+      expect(badTicketsRes.status).toBe(400);
+
+      expect(bookingServiceMock.bookTickets).not.toHaveBeenCalled();
+    });
   });
 });
