@@ -1,5 +1,9 @@
 import { Event } from '../domain/entities/Event';
-import { ConflictError, ValidationError } from '../domain/errors/DomainError';
+import {
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from '../domain/errors/DomainError';
 import {
   CreateEventData,
   EventSearchCriteria,
@@ -72,7 +76,10 @@ export class EventService {
   }
 
   async updateEvent(id: string, input: UpdateEventInput): Promise<Event> {
-    await this.eventRepository.findById(id);
+    const existingEvent = await this.eventRepository.findById(id);
+    if (!existingEvent) {
+      throw new NotFoundError(`Event with id "${id}" not found`);
+    }
 
     const data: UpdateEventData = {};
     if (input.eventCode !== undefined) {
