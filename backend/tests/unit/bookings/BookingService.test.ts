@@ -1,0 +1,95 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { BookingService } from '../../../src/services/BookingService';
+import { IBookingRepository } from '../../../src/domain/repositories/IBookingRepository';
+import { IEventRepository } from '../../../src/domain/repositories/IEventRepository';
+import { Event } from '../../../src/domain/entities/Event';
+import { BookingWithEvent } from '../../../src/domain/entities/Booking';
+
+function createMockBookingRepository() {
+  return {
+    createBooking: vi.fn(),
+    findByIdWithEvent: vi.fn(),
+    findByUserId: vi.fn(),
+    cancelBooking: vi.fn(),
+  };
+}
+
+function createMockEventRepository() {
+  return {
+    create: vi.fn(),
+    findById: vi.fn(),
+    findByEventCode: vi.fn(),
+    findUpcoming: vi.fn(),
+    search: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    hasBookings: vi.fn(),
+    addSeats: vi.fn(),
+  };
+}
+
+describe('BookingService', () => {
+  let bookingRepo: ReturnType<typeof createMockBookingRepository>;
+  let eventRepo: ReturnType<typeof createMockEventRepository>;
+  let bookingService: BookingService;
+
+  const upcomingEvent: Event = {
+    id: 'event-1',
+    eventCode: 'CONF-2027',
+    name: 'Tech Summit 2027',
+    venue: 'Grand Hall',
+    category: 'conference',
+    dateTime: new Date('2027-06-15T18:00:00.000Z'),
+    ticketPrice: 49.99,
+    seatsAvailable: 50,
+    createdAt: new Date('2026-12-10T10:00:00.000Z'),
+    updatedAt: new Date('2026-12-10T10:00:00.000Z'),
+  };
+
+  beforeEach(() => {
+    bookingRepo = createMockBookingRepository();
+    eventRepo = createMockEventRepository();
+    bookingService = new BookingService(
+      bookingRepo as unknown as IBookingRepository,
+      eventRepo as unknown as IEventRepository
+    );
+  });
+
+  describe('bookTickets', () => {
+    it('books tickets for an upcoming event and snapshots totalPrice at booking time', async () => {
+      vi.useFakeTimers();
+      const now = new Date('2026-12-11T12:00:00.000Z');
+      vi.setSystemTime(now);
+
+      try {
+        const expectedBooking: BookingWithEvent = {
+          id: 'booking-1',
+          userId: 'user-1',
+          eventId: 'event-1',
+          tickets: 3,
+          totalPrice: 149.97,
+          status: 'CONFIRMED',
+          bookedAt: now,
+          event: { ...upcomingEvent, seatsAvailable: 47 },
+        };
+
+        eventRepo.findById.mockResolvedValue(upcomingEvent);
+        bookingRepo.createBooking.mockResolvedValue(expectedBooking);
+
+        const result = await bookingService.bookTickets('user-1', 'event-1', 3);
+
+        expect(eventRepo.findById).toHaveBeenCalledWith('event-1');
+        expect(bookingRepo.createBooking).toHaveBeenCalledWith({
+          userId: 'user-1',
+          eventId: 'event-1',
+          tickets: 3,
+          totalPrice: 149.97,
+          bookedAt: now,
+        });
+        expect(result).toEqual(expectedBooking);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+});
