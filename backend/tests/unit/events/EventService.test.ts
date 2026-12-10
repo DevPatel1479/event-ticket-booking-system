@@ -2,7 +2,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { EventService } from '../../../src/services/EventService';
 import { IEventRepository } from '../../../src/domain/repositories/IEventRepository';
 import { Event } from '../../../src/domain/entities/Event';
-import { ConflictError } from '../../../src/domain/errors/DomainError';
+import {
+  ConflictError,
+  ValidationError,
+} from '../../../src/domain/errors/DomainError';
 
 function createMockEventRepository() {
   return {
@@ -83,6 +86,33 @@ describe('EventService', () => {
           seatsAvailable: 100,
         })
       ).rejects.toThrow(ConflictError);
+
+      expect(eventRepo.create).not.toHaveBeenCalled();
+    });
+
+    it('throws ValidationError when eventCode, name, venue, or category is blank', async () => {
+      const base = {
+        eventCode: 'CONF-2027',
+        name: 'Tech Summit 2027',
+        venue: 'Grand Hall',
+        category: 'conference',
+        dateTime: futureDate,
+        ticketPrice: 99.5,
+        seatsAvailable: 120,
+      };
+
+      await expect(
+        eventService.createEvent({ ...base, eventCode: '   ' })
+      ).rejects.toThrow(ValidationError);
+      await expect(
+        eventService.createEvent({ ...base, name: '   ' })
+      ).rejects.toThrow(ValidationError);
+      await expect(
+        eventService.createEvent({ ...base, venue: '' })
+      ).rejects.toThrow(ValidationError);
+      await expect(
+        eventService.createEvent({ ...base, category: '   ' })
+      ).rejects.toThrow(ValidationError);
 
       expect(eventRepo.create).not.toHaveBeenCalled();
     });
