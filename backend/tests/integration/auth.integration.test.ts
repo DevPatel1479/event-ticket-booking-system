@@ -1,16 +1,21 @@
 import 'dotenv/config';
 import request from 'supertest';
-import { describe, it, expect, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/presentation/app';
 import { prisma } from '../../src/infrastructure/db/prismaClient';
 
 describe('Auth Integration (Neon PostgreSQL)', () => {
   const app = createApp();
   const testEmail = `auth-int-${Date.now()}@example.com`;
+  const escalatedEmail = `auth-esc-${Date.now()}@example.com`;
+
+  beforeAll(async () => {
+    await prisma.$connect();
+  });
 
   afterAll(async () => {
     await prisma.user.deleteMany({
-      where: { email: testEmail },
+      where: { email: { in: [testEmail, escalatedEmail] } },
     });
     await prisma.$disconnect();
   });
@@ -76,5 +81,22 @@ describe('Auth Integration (Neon PostgreSQL)', () => {
 
     expect(response.status).toBe(401);
     expect(response.body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('never persists ADMIN role when client supplies role ADMIN during registration', async () => {
+    const response = await request(app).post('/api/auth/register').send({
+      name: 'Attempted Admin',
+      email: escalatedEmail,
+      password: 'Password123!',
+      role: 'ADMIN',
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.body.user.role).toBe('USER');
+
+    const persisted = await prisma.user.findUnique({
+      where: { email: escalatedEmail },
+    });
+    expect(persisted?.role).toBe('USER');
   });
 });
