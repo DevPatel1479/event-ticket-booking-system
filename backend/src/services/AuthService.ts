@@ -1,4 +1,5 @@
 import { PublicUser, User } from '../domain/entities/User';
+import { ConflictError } from '../domain/errors/DomainError';
 import { IUserRepository } from '../domain/repositories/IUserRepository';
 import { IPasswordHasher } from '../domain/security/IPasswordHasher';
 import { ITokenService } from '../domain/security/ITokenService';
@@ -29,7 +30,11 @@ export class AuthService {
     const normalizedEmail = input.email.trim().toLowerCase();
     const trimmedName = input.name.trim();
 
-    await this.userRepository.findByEmail(normalizedEmail);
+    const existingUser = await this.userRepository.findByEmail(normalizedEmail);
+    if (existingUser) {
+      throw new ConflictError('An account with this email already exists');
+    }
+
     const passwordHash = await this.passwordHasher.hash(input.password);
 
     const createdUser = await this.userRepository.create({
