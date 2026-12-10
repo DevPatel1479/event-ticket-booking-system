@@ -7,6 +7,7 @@ import { User } from '../../../src/domain/entities/User';
 import {
   ConflictError,
   ForbiddenError,
+  UnauthorizedError,
   ValidationError,
 } from '../../../src/domain/errors/DomainError';
 
@@ -230,6 +231,20 @@ describe('AuthService', () => {
         },
       });
       expect('passwordHash' in result.user).toBe(false);
+    });
+
+    it('throws UnauthorizedError when user email is not found', async () => {
+      userRepo.findByEmail.mockResolvedValue(null);
+
+      await expect(
+        authService.login({
+          email: 'nobody@example.com',
+          password: 'Password123!',
+        })
+      ).rejects.toThrow(UnauthorizedError);
+
+      expect(passwordHasher.compare).not.toHaveBeenCalled();
+      expect(tokenService.sign).not.toHaveBeenCalled();
     });
   });
 });
