@@ -18,6 +18,7 @@ export function createEventRouter(
   router.get('/', asyncHandler(controller.listUpcoming));
   router.get('/search', asyncHandler(controller.search));
   router.post('/', requireAdmin, asyncHandler(controller.create));
+  router.put('/:id', requireAdmin, asyncHandler(controller.update));
 
   return router;
 }

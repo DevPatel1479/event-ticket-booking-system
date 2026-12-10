@@ -2,7 +2,9 @@ import { Request, Response } from 'express';
 import { EventService } from '../../services/EventService';
 import {
   createEventSchema,
+  eventIdParamSchema,
   searchEventsQuerySchema,
+  updateEventSchema,
 } from '../validators/eventValidators';
 
 /**
@@ -26,5 +28,12 @@ export class EventController {
     const criteria = searchEventsQuerySchema.parse(req.query);
     const events = await this.eventService.searchEvents(criteria);
     res.status(200).json(events);
+  };
+
+  update = async (req: Request, res: Response): Promise<void> => {
+    const { id } = eventIdParamSchema.parse(req.params);
+    const payload = updateEventSchema.parse(req.body);
+    const updated = await this.eventService.updateEvent(id, payload);
+    res.status(200).json(updated);
   };
 }

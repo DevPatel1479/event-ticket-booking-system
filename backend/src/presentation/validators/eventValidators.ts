@@ -55,3 +55,9 @@ export const searchEventsQuerySchema = z.object({
     z.coerce.number({ invalid_type_error: 'Invalid maxPrice' }).min(0).optional()
   ),
 });
+
+export const eventIdParamSchema = z.object({
+  id: z.string().uuid('Invalid event ID format'),
+});
+
+export const updateEventSchema = createEventSchema.partial();
