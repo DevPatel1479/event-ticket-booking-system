@@ -33,6 +33,22 @@ export class EventService {
   }
 
   async searchEvents(criteria: EventSearchCriteria): Promise<Event[]> {
+    if (
+      criteria.startDate &&
+      criteria.endDate &&
+      criteria.startDate > criteria.endDate
+    ) {
+      throw new ValidationError('startDate must be before or equal to endDate');
+    }
+
+    if (
+      criteria.minPrice !== undefined &&
+      criteria.maxPrice !== undefined &&
+      criteria.minPrice > criteria.maxPrice
+    ) {
+      throw new ValidationError('minPrice must not exceed maxPrice');
+    }
+
     return this.eventRepository.search({
       name: this.normalizeOptionalText(criteria.name),
       venue: this.normalizeOptionalText(criteria.venue),
