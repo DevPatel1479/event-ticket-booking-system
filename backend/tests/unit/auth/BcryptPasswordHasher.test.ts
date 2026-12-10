@@ -12,4 +12,10 @@ describe('BcryptPasswordHasher', () => {
     expect(hash.startsWith('$2')).toBe(true);
     await expect(hasher.compare(plain, hash)).resolves.toBe(true);
   });
+
+  it('returns false when plain password does not match the hash', async () => {
+    const hash = await hasher.hash('SecretPass123!');
+
+    await expect(hasher.compare('WrongPass123!', hash)).resolves.toBe(false);
+  });
 });
