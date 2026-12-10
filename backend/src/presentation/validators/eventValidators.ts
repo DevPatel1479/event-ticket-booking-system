@@ -60,7 +60,11 @@ export const eventIdParamSchema = z.object({
   id: z.string().uuid('Invalid event ID format'),
 });
 
-export const updateEventSchema = createEventSchema.partial();
+export const updateEventSchema = createEventSchema
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'At least one field must be provided for update',
+  });
 
 export const addSeatsSchema = z.object({
   seats: z
