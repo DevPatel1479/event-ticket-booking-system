@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { AuthService, RegisterInput } from '../../../src/services/AuthService';
+import {
+  AuthService,
+  LoginInput,
+  RegisterInput,
+} from '../../../src/services/AuthService';
 import { IUserRepository } from '../../../src/domain/repositories/IUserRepository';
 import { IPasswordHasher } from '../../../src/domain/security/IPasswordHasher';
 import { ITokenService } from '../../../src/domain/security/ITokenService';
@@ -259,6 +263,23 @@ describe('AuthService', () => {
       ).rejects.toThrow(UnauthorizedError);
 
       expect(tokenService.sign).not.toHaveBeenCalled();
+    });
+
+    it('throws ValidationError when password is missing or blank without querying repository', async () => {
+      await expect(
+        authService.login({
+          email: 'alice@example.com',
+        } as unknown as LoginInput)
+      ).rejects.toThrow(ValidationError);
+
+      await expect(
+        authService.login({
+          email: 'alice@example.com',
+          password: '   ',
+        })
+      ).rejects.toThrow(ValidationError);
+
+      expect(userRepo.findByEmail).not.toHaveBeenCalled();
     });
   });
 });
