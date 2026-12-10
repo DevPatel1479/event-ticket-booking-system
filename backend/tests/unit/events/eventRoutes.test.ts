@@ -130,4 +130,20 @@ describe('Event Routes (HTTP)', () => {
       expect(eventServiceMock.createEvent).not.toHaveBeenCalled();
     });
   });
+
+  describe('GET /api/events', () => {
+    it('returns 200 with upcoming events for authenticated users and 401 when unauthenticated', async () => {
+      const unauthRes = await request(app).get('/api/events');
+      expect(unauthRes.status).toBe(401);
+
+      eventServiceMock.listUpcomingEvents.mockResolvedValue([sampleEventResponse]);
+      const response = await request(app)
+        .get('/api/events')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual([sampleEventResponse]);
+      expect(eventServiceMock.listUpcomingEvents).toHaveBeenCalledTimes(1);
+    });
+  });
 });
