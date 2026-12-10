@@ -207,4 +207,24 @@ describe('Event Routes (HTTP)', () => {
       );
     });
   });
+
+  describe('DELETE /api/events/:id', () => {
+    it('deletes event for ADMIN (200) and rejects USER (403)', async () => {
+      eventServiceMock.deleteEvent.mockResolvedValue(undefined);
+
+      const userRes = await request(app)
+        .delete(`/api/events/${sampleEventResponse.id}`)
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(userRes.status).toBe(403);
+
+      const okRes = await request(app)
+        .delete(`/api/events/${sampleEventResponse.id}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(okRes.status).toBe(200);
+      expect(okRes.body).toEqual({ message: 'Event deleted successfully' });
+      expect(eventServiceMock.deleteEvent).toHaveBeenCalledWith(
+        sampleEventResponse.id
+      );
+    });
+  });
 });
