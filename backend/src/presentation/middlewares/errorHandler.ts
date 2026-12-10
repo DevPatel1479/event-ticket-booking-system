@@ -47,6 +47,20 @@ export function errorHandler(
     return;
   }
 
+  if (
+    err instanceof SyntaxError &&
+    'status' in err &&
+    (err as { status?: unknown }).status === 400
+  ) {
+    res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid JSON payload',
+      },
+    });
+    return;
+  }
+
   res.status(500).json({
     error: {
       code: 'INTERNAL_SERVER_ERROR',
