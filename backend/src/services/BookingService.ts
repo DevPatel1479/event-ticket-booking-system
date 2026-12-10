@@ -65,7 +65,11 @@ export class BookingService {
     _userId: string,
     bookingId: string
   ): Promise<BookingWithEvent> {
-    await this.bookingRepository.findByIdWithEvent(bookingId);
+    const booking = await this.bookingRepository.findByIdWithEvent(bookingId);
+    if (!booking) {
+      throw new NotFoundError(`Booking with id "${bookingId}" not found`);
+    }
+
     return this.bookingRepository.cancelBooking(bookingId);
   }
 }
