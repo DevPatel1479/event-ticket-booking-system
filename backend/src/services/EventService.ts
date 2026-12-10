@@ -112,6 +112,10 @@ export class EventService {
       data.seatsAvailable = this.validateSeatsCount(input.seatsAvailable, 0);
     }
 
+    if (Object.keys(data).length === 0) {
+      throw new ValidationError('At least one field must be provided for update');
+    }
+
     return this.eventRepository.update(id, data);
   }
 
