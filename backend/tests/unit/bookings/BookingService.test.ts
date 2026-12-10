@@ -6,6 +6,7 @@ import { Event } from '../../../src/domain/entities/Event';
 import { BookingWithEvent } from '../../../src/domain/entities/Booking';
 import {
   ConflictError,
+  ForbiddenError,
   NotFoundError,
   ValidationError,
 } from '../../../src/domain/errors/DomainError';
@@ -219,6 +220,16 @@ describe('BookingService', () => {
       await expect(
         bookingService.cancelBooking('user-1', 'missing-booking')
       ).rejects.toThrow(NotFoundError);
+
+      expect(bookingRepo.cancelBooking).not.toHaveBeenCalled();
+    });
+
+    it('throws ForbiddenError when another user attempts to cancel the booking', async () => {
+      bookingRepo.findByIdWithEvent.mockResolvedValue(confirmedBooking);
+
+      await expect(
+        bookingService.cancelBooking('other-user', 'booking-1')
+      ).rejects.toThrow(ForbiddenError);
 
       expect(bookingRepo.cancelBooking).not.toHaveBeenCalled();
     });
