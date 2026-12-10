@@ -227,4 +227,40 @@ describe('Bookings Integration (Neon PostgreSQL)', () => {
       .set('Authorization', `Bearer ${user1Token}`);
     expect(doubleCancelRes.status).toBe(409);
   });
+
+  it('prevents overbooking under concurrent booking requests on limited seats', async () => {
+    const eventCode = `BKG-${suffix}-RACE`;
+    createdEventCodes.push(eventCode);
+
+    const event = await prisma.event.create({
+      data: {
+        eventCode,
+        name: 'High Demand Show',
+        venue: 'Intimate Hall',
+        category: 'concert',
+        dateTime: new Date('2028-11-15T19:00:00.000Z'),
+        ticketPrice: 75,
+        seatsAvailable: 4,
+      },
+    });
+
+    const [res1, res2] = await Promise.all([
+      request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set('Authorization', `Bearer ${user1Token}`)
+        .send({ tickets: 3 }),
+      request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set('Authorization', `Bearer ${user2Token}`)
+        .send({ tickets: 3 }),
+    ]);
+
+    const statuses = [res1.status, res2.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([201, 409]);
+
+    const updatedEvent = await prisma.event.findUnique({
+      where: { id: event.id },
+    });
+    expect(updatedEvent?.seatsAvailable).toBe(1);
+  });
 });
