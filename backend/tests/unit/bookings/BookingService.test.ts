@@ -120,5 +120,25 @@ describe('BookingService', () => {
 
       expect(bookingRepo.createBooking).not.toHaveBeenCalled();
     });
+
+    it('throws ValidationError when event dateTime has already passed', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2027-06-15T18:00:00.000Z'));
+
+      try {
+        eventRepo.findById.mockResolvedValue({
+          ...upcomingEvent,
+          dateTime: new Date('2027-06-15T17:59:59.000Z'),
+        });
+
+        await expect(
+          bookingService.bookTickets('user-1', 'event-1', 2)
+        ).rejects.toThrow(ValidationError);
+
+        expect(bookingRepo.createBooking).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });
