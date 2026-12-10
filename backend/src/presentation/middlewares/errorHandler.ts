@@ -1,10 +1,11 @@
+import { Prisma } from '@prisma/client';
 import { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { DomainError } from '../../domain/errors/DomainError';
 
 /**
  * Centralized Express error-handling middleware translating domain,
- * validation, and unexpected errors into consistent JSON responses.
+ * validation, database constraint, and unexpected errors into JSON.
  */
 export function errorHandler(
   err: unknown,
@@ -28,6 +29,19 @@ export function errorHandler(
       error: {
         code: 'VALIDATION_ERROR',
         message: firstIssue?.message ?? 'Invalid request payload',
+      },
+    });
+    return;
+  }
+
+  if (
+    err instanceof Prisma.PrismaClientKnownRequestError &&
+    err.code === 'P2002'
+  ) {
+    res.status(409).json({
+      error: {
+        code: 'CONFLICT',
+        message: 'A record with this unique value already exists',
       },
     });
     return;
