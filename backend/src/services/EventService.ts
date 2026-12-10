@@ -93,6 +93,11 @@ export class EventService {
     await this.eventRepository.delete(id);
   }
 
+  async addSeats(id: string, seats: number): Promise<Event> {
+    await this.eventRepository.findById(id);
+    return this.eventRepository.addSeats(id, seats);
+  }
+
   private async ensureEventExists(id: string): Promise<Event> {
     const existingEvent = await this.eventRepository.findById(id);
     if (!existingEvent) {
