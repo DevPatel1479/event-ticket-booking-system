@@ -25,5 +25,6 @@ export function createBookingRouter(
   const router = Router();
   router.use(authenticate);
   router.get('/me', asyncHandler(controller.getMyBookings));
+  router.post('/:id/cancel', asyncHandler(controller.cancel));
   return router;
 }

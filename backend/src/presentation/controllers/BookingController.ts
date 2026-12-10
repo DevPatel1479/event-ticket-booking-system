@@ -1,7 +1,10 @@
 import { Request, Response } from 'express';
 import { BookingService } from '../../services/BookingService';
 import { UnauthorizedError } from '../../domain/errors/DomainError';
-import { bookTicketsSchema } from '../validators/bookingValidators';
+import {
+  bookingIdParamSchema,
+  bookTicketsSchema,
+} from '../validators/bookingValidators';
 import { eventIdParamSchema } from '../validators/eventValidators';
 
 /**
@@ -30,5 +33,17 @@ export class BookingController {
     }
     const bookings = await this.bookingService.getUserBookings(req.user.userId);
     res.status(200).json(bookings);
+  };
+
+  cancel = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user) {
+      throw new UnauthorizedError();
+    }
+    const { id: bookingId } = bookingIdParamSchema.parse(req.params);
+    const cancelled = await this.bookingService.cancelBooking(
+      req.user.userId,
+      bookingId
+    );
+    res.status(200).json(cancelled);
   };
 }
