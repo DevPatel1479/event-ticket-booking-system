@@ -336,5 +336,15 @@ describe('EventService', () => {
 
       expect(eventRepo.addSeats).not.toHaveBeenCalled();
     });
+
+    it('throws NotFoundError when adding seats to a non-existent event', async () => {
+      eventRepo.findById.mockResolvedValue(null);
+
+      await expect(eventService.addSeats('missing-id', 25)).rejects.toThrow(
+        NotFoundError
+      );
+
+      expect(eventRepo.addSeats).not.toHaveBeenCalled();
+    });
   });
 });
