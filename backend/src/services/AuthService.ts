@@ -1,5 +1,5 @@
 import { PublicUser, User } from '../domain/entities/User';
-import { ConflictError } from '../domain/errors/DomainError';
+import { ConflictError, ValidationError } from '../domain/errors/DomainError';
 import { IUserRepository } from '../domain/repositories/IUserRepository';
 import { IPasswordHasher } from '../domain/security/IPasswordHasher';
 import { ITokenService } from '../domain/security/ITokenService';
@@ -27,8 +27,15 @@ export class AuthService {
   ) {}
 
   async register(input: RegisterInput): Promise<AuthResult> {
-    const normalizedEmail = input.email.trim().toLowerCase();
     const trimmedName = input.name.trim();
+    const normalizedEmail = input.email.trim().toLowerCase();
+
+    if (!trimmedName) {
+      throw new ValidationError('Name is required');
+    }
+    if (input.password.length < 6) {
+      throw new ValidationError('Password must be at least 6 characters long');
+    }
 
     const existingUser = await this.userRepository.findByEmail(normalizedEmail);
     if (existingUser) {
