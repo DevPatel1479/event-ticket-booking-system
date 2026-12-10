@@ -273,6 +273,22 @@ describe('EventService', () => {
 
       expect(eventRepo.update).not.toHaveBeenCalled();
     });
+
+    it('throws ValidationError when updated field values are invalid', async () => {
+      eventRepo.findById.mockResolvedValue(sampleEvent);
+
+      await expect(
+        eventService.updateEvent('event-1', { name: '   ' })
+      ).rejects.toThrow(ValidationError);
+      await expect(
+        eventService.updateEvent('event-1', { ticketPrice: -5 })
+      ).rejects.toThrow(ValidationError);
+      await expect(
+        eventService.updateEvent('event-1', { seatsAvailable: 2.5 })
+      ).rejects.toThrow(ValidationError);
+
+      expect(eventRepo.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('deleteEvent', () => {
