@@ -7,6 +7,7 @@ import { IEventRepository } from '../../../src/domain/repositories/IEventReposit
 import { Event } from '../../../src/domain/entities/Event';
 import {
   ConflictError,
+  NotFoundError,
   ValidationError,
 } from '../../../src/domain/errors/DomainError';
 
@@ -236,6 +237,16 @@ describe('EventService', () => {
         ticketPrice: 120,
       });
       expect(result).toEqual(updated);
+    });
+
+    it('throws NotFoundError when updating a non-existent event', async () => {
+      eventRepo.findById.mockResolvedValue(null);
+
+      await expect(
+        eventService.updateEvent('missing-id', { name: 'Updated Name' })
+      ).rejects.toThrow(NotFoundError);
+
+      expect(eventRepo.update).not.toHaveBeenCalled();
     });
   });
 });
