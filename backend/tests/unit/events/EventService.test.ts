@@ -248,5 +248,20 @@ describe('EventService', () => {
 
       expect(eventRepo.update).not.toHaveBeenCalled();
     });
+
+    it('throws ConflictError when changing eventCode to one belonging to another event', async () => {
+      eventRepo.findById.mockResolvedValue(sampleEvent);
+      eventRepo.findByEventCode.mockResolvedValue({
+        ...sampleEvent,
+        id: 'event-2',
+        eventCode: 'OTHER-2027',
+      });
+
+      await expect(
+        eventService.updateEvent('event-1', { eventCode: 'other-2027' })
+      ).rejects.toThrow(ConflictError);
+
+      expect(eventRepo.update).not.toHaveBeenCalled();
+    });
   });
 });
