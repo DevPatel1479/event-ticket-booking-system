@@ -4,7 +4,10 @@ import { IBookingRepository } from '../../../src/domain/repositories/IBookingRep
 import { IEventRepository } from '../../../src/domain/repositories/IEventRepository';
 import { Event } from '../../../src/domain/entities/Event';
 import { BookingWithEvent } from '../../../src/domain/entities/Booking';
-import { ValidationError } from '../../../src/domain/errors/DomainError';
+import {
+  NotFoundError,
+  ValidationError,
+} from '../../../src/domain/errors/DomainError';
 
 function createMockBookingRepository() {
   return {
@@ -105,6 +108,16 @@ describe('BookingService', () => {
       ).rejects.toThrow(ValidationError);
 
       expect(eventRepo.findById).not.toHaveBeenCalled();
+      expect(bookingRepo.createBooking).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFoundError when event does not exist', async () => {
+      eventRepo.findById.mockResolvedValue(null);
+
+      await expect(
+        bookingService.bookTickets('user-1', 'missing-event', 2)
+      ).rejects.toThrow(NotFoundError);
+
       expect(bookingRepo.createBooking).not.toHaveBeenCalled();
     });
   });
