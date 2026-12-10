@@ -95,7 +95,7 @@ export class EventService {
 
   async addSeats(id: string, seats: number): Promise<Event> {
     const validSeats = this.validateSeatsCount(seats, 1);
-    await this.eventRepository.findById(id);
+    await this.ensureEventExists(id);
     return this.eventRepository.addSeats(id, validSeats);
   }
 
