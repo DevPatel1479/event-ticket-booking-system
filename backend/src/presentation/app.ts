@@ -2,17 +2,24 @@ import express, { Express } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { prisma } from '../infrastructure/db/prismaClient';
+import { PrismaBookingRepository } from '../infrastructure/repositories/PrismaBookingRepository';
 import { PrismaEventRepository } from '../infrastructure/repositories/PrismaEventRepository';
 import { PrismaUserRepository } from '../infrastructure/repositories/PrismaUserRepository';
 import { BcryptPasswordHasher } from '../infrastructure/security/BcryptPasswordHasher';
 import { JwtTokenService } from '../infrastructure/security/JwtTokenService';
 import { AuthService } from '../services/AuthService';
+import { BookingService } from '../services/BookingService';
 import { EventService } from '../services/EventService';
 import { AuthController } from './controllers/AuthController';
+import { BookingController } from './controllers/BookingController';
 import { EventController } from './controllers/EventController';
 import { createAuthenticateMiddleware } from './middlewares/authMiddleware';
 import { errorHandler } from './middlewares/errorHandler';
 import { createAuthRouter } from './routes/authRoutes';
+import {
+  createBookingRouter,
+  createEventBookingRouter,
+} from './routes/bookingRoutes';
 import { createEventRouter } from './routes/eventRoutes';
 
 /**
@@ -36,6 +43,7 @@ export function createApp(): Express {
 
   const userRepository = new PrismaUserRepository(prisma);
   const eventRepository = new PrismaEventRepository(prisma);
+  const bookingRepository = new PrismaBookingRepository(prisma);
   const passwordHasher = new BcryptPasswordHasher();
   const tokenService = new JwtTokenService(jwtSecret, jwtExpiresIn);
   const authenticate = createAuthenticateMiddleware(tokenService);
@@ -46,12 +54,19 @@ export function createApp(): Express {
     tokenService
   );
   const eventService = new EventService(eventRepository);
+  const bookingService = new BookingService(bookingRepository, eventRepository);
 
   const authController = new AuthController(authService);
   const eventController = new EventController(eventService);
+  const bookingController = new BookingController(bookingService);
 
   app.use('/api/auth', createAuthRouter(authController));
   app.use('/api/events', createEventRouter(eventController, authenticate));
+  app.use(
+    '/api/events',
+    createEventBookingRouter(bookingController, authenticate)
+  );
+  app.use('/api/bookings', createBookingRouter(bookingController, authenticate));
   app.use(errorHandler);
 
   return app;
