@@ -1,0 +1,121 @@
+import 'dotenv/config';
+import request from 'supertest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { createApp } from '../../src/presentation/app';
+import { prisma } from '../../src/infrastructure/db/prismaClient';
+import { JwtTokenService } from '../../src/infrastructure/security/JwtTokenService';
+
+describe('Events Integration (Neon PostgreSQL)', () => {
+  const app = createApp();
+  const suffix = Date.now();
+  const adminEmail = `evt-admin-${suffix}@example.com`;
+  const userEmail = `evt-user-${suffix}@example.com`;
+  const createdEventCodes: string[] = [];
+
+  let adminToken = '';
+  let userToken = '';
+
+  beforeAll(async () => {
+    await prisma.$connect();
+
+    const adminUser = await prisma.user.create({
+      data: {
+        name: 'Events Integration Admin',
+        email: adminEmail,
+        passwordHash: 'not-used-in-jwt-test',
+        role: 'ADMIN',
+      },
+    });
+    const regularUser = await prisma.user.create({
+      data: {
+        name: 'Events Integration User',
+        email: userEmail,
+        passwordHash: 'not-used-in-jwt-test',
+        role: 'USER',
+      },
+    });
+
+    const tokenService = new JwtTokenService(
+      process.env.JWT_SECRET || 'dev-secret-change-me',
+      '1h'
+    );
+    adminToken = tokenService.sign({
+      userId: adminUser.id,
+      email: adminUser.email,
+      role: 'ADMIN',
+    });
+    userToken = tokenService.sign({
+      userId: regularUser.id,
+      email: regularUser.email,
+      role: 'USER',
+    });
+  });
+
+  afterAll(async () => {
+    if (createdEventCodes.length > 0) {
+      await prisma.event.deleteMany({
+        where: { eventCode: { in: createdEventCodes } },
+      });
+    }
+    await prisma.user.deleteMany({
+      where: { email: { in: [adminEmail, userEmail] } },
+    });
+    await prisma.$disconnect();
+  });
+
+  it('creates an event in PostgreSQL as ADMIN and rejects USER (403) or duplicate eventCode (409)', async () => {
+    const eventCode = `INT-${suffix}-A`;
+    createdEventCodes.push(eventCode);
+
+    const userRes = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({
+        eventCode,
+        name: 'Neon Rock Concert',
+        venue: 'Madison Arena',
+        category: 'concert',
+        dateTime: '2027-08-20T19:30:00.000Z',
+        ticketPrice: 75.5,
+        seatsAvailable: 100,
+      });
+    expect(userRes.status).toBe(403);
+
+    const createRes = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode: eventCode.toLowerCase(),
+        name: 'Neon Rock Concert',
+        venue: 'Madison Arena',
+        category: 'Concert',
+        dateTime: '2027-08-20T19:30:00.000Z',
+        ticketPrice: 75.5,
+        seatsAvailable: 100,
+      });
+
+    expect(createRes.status).toBe(201);
+    expect(createRes.body).toMatchObject({
+      eventCode,
+      name: 'Neon Rock Concert',
+      venue: 'Madison Arena',
+      category: 'concert',
+      ticketPrice: 75.5,
+      seatsAvailable: 100,
+    });
+
+    const dupRes = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode,
+        name: 'Duplicate Code Concert',
+        venue: 'Other Venue',
+        category: 'concert',
+        dateTime: '2027-09-01T19:30:00.000Z',
+        ticketPrice: 50,
+        seatsAvailable: 50,
+      });
+    expect(dupRes.status).toBe(409);
+  });
+});
