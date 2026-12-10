@@ -19,6 +19,9 @@ export interface AuthResult {
   user: PublicUser;
 }
 
+const INVALID_EMAIL_MSG = 'A valid email address is required';
+const INVALID_PASSWORD_MSG = 'Password must be at least 6 characters long';
+
 /**
  * Application service handling user registration and authentication.
  * Depends strictly on domain abstractions (Dependency Inversion Principle).
@@ -50,34 +53,50 @@ export class AuthService {
   }
 
   private validateRegistrationInput(input: RegisterInput): RegisterInput {
-    const requestedRole = (input as RegisterInput & { role?: unknown })?.role;
+    this.ensureStandardRegistrationRole(input);
+
+    const name = this.requireNonEmptyString(input?.name, 'Name is required');
+    const email = this.validateAndNormalizeEmail(input?.email);
+    const password = this.validateNewPassword(input?.password);
+
+    return { name, email, password };
+  }
+
+  private ensureStandardRegistrationRole(input: unknown): void {
+    if (typeof input !== 'object' || input === null || !('role' in input)) {
+      return;
+    }
+
+    const requestedRole = (input as { role?: unknown }).role;
     if (requestedRole !== undefined && requestedRole !== 'USER') {
       throw new ForbiddenError(
         'Cannot self-assign privileged roles during registration'
       );
     }
+  }
 
-    const name = this.requireNonEmptyString(input?.name, 'Name is required');
-    const rawEmail = this.requireNonEmptyString(
-      input?.email,
-      'A valid email address is required'
-    );
-    const email = this.normalizeEmail(rawEmail);
+  private validateAndNormalizeEmail(rawEmail: unknown): string {
+    const email = this.requireNonEmptyString(
+      rawEmail,
+      INVALID_EMAIL_MSG
+    ).toLowerCase();
 
-    if (!this.isValidEmail(email)) {
-      throw new ValidationError('A valid email address is required');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new ValidationError(INVALID_EMAIL_MSG);
     }
+    return email;
+  }
 
-    const rawPassword = this.requireNonEmptyString(
-      input?.password,
-      'Password must be at least 6 characters long',
+  private validateNewPassword(rawPassword: unknown): string {
+    const password = this.requireNonEmptyString(
+      rawPassword,
+      INVALID_PASSWORD_MSG,
       false
     );
-    if (rawPassword.length < 6) {
-      throw new ValidationError('Password must be at least 6 characters long');
+    if (password.length < 6) {
+      throw new ValidationError(INVALID_PASSWORD_MSG);
     }
-
-    return { name, email, password: rawPassword };
+    return password;
   }
 
   private requireNonEmptyString(
@@ -89,14 +108,6 @@ export class AuthService {
       throw new ValidationError(errorMessage);
     }
     return trimResult ? value.trim() : value;
-  }
-
-  private isValidEmail(email: string): boolean {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  }
-
-  private normalizeEmail(email: string): string {
-    return email.trim().toLowerCase();
   }
 
   private buildAuthResult(user: User): AuthResult {
