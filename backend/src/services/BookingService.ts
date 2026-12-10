@@ -1,4 +1,5 @@
 import { BookingWithEvent } from '../domain/entities/Booking';
+import { ValidationError } from '../domain/errors/DomainError';
 import { IBookingRepository } from '../domain/repositories/IBookingRepository';
 import { IEventRepository } from '../domain/repositories/IEventRepository';
 
@@ -17,6 +18,12 @@ export class BookingService {
     eventId: string,
     tickets: number
   ): Promise<BookingWithEvent> {
+    if (typeof tickets !== 'number' || !Number.isInteger(tickets) || tickets < 1) {
+      throw new ValidationError(
+        'Number of tickets must be a whole number of at least 1'
+      );
+    }
+
     const event = (await this.eventRepository.findById(eventId))!;
     const totalPrice = Math.round(event.ticketPrice * tickets * 100) / 100;
 
