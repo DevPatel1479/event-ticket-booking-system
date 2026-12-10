@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+const emptyStringToUndefined = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
+
 export const createEventSchema = z.object({
   eventCode: z
     .string({ required_error: 'Event code is required' })
@@ -29,4 +32,26 @@ export const createEventSchema = z.object({
     .number({ required_error: 'Seats available is required' })
     .int('Seats available must be a non-negative whole number')
     .min(0, 'Seats available must be a non-negative whole number'),
+});
+
+export const searchEventsQuerySchema = z.object({
+  name: z.preprocess(emptyStringToUndefined, z.string().trim().optional()),
+  venue: z.preprocess(emptyStringToUndefined, z.string().trim().optional()),
+  category: z.preprocess(emptyStringToUndefined, z.string().trim().optional()),
+  startDate: z.preprocess(
+    emptyStringToUndefined,
+    z.coerce.date({ invalid_type_error: 'Invalid startDate' }).optional()
+  ),
+  endDate: z.preprocess(
+    emptyStringToUndefined,
+    z.coerce.date({ invalid_type_error: 'Invalid endDate' }).optional()
+  ),
+  minPrice: z.preprocess(
+    emptyStringToUndefined,
+    z.coerce.number({ invalid_type_error: 'Invalid minPrice' }).min(0).optional()
+  ),
+  maxPrice: z.preprocess(
+    emptyStringToUndefined,
+    z.coerce.number({ invalid_type_error: 'Invalid maxPrice' }).min(0).optional()
+  ),
 });

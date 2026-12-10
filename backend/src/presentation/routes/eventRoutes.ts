@@ -16,6 +16,7 @@ export function createEventRouter(
   router.use(authenticate);
 
   router.get('/', asyncHandler(controller.listUpcoming));
+  router.get('/search', asyncHandler(controller.search));
   router.post('/', requireAdmin, asyncHandler(controller.create));
 
   return router;
