@@ -132,4 +132,23 @@ describe('EventService', () => {
       expect(eventRepo.create).not.toHaveBeenCalled();
     });
   });
+
+  describe('listUpcomingEvents', () => {
+    it('returns upcoming events queried from the current timestamp', async () => {
+      vi.useFakeTimers();
+      const now = new Date('2026-12-11T00:00:00.000Z');
+      vi.setSystemTime(now);
+
+      try {
+        eventRepo.findUpcoming.mockResolvedValue([sampleEvent]);
+
+        const events = await eventService.listUpcomingEvents();
+
+        expect(eventRepo.findUpcoming).toHaveBeenCalledWith(now);
+        expect(events).toEqual([sampleEvent]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });
