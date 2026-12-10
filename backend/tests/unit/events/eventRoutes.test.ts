@@ -176,6 +176,17 @@ describe('Event Routes (HTTP)', () => {
         maxPrice: 200,
       });
     });
+
+    it('returns 400 on invalid query parameters without calling EventService', async () => {
+      const response = await request(app)
+        .get('/api/events/search')
+        .query({ minPrice: '-5' })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
+      expect(eventServiceMock.searchEvents).not.toHaveBeenCalled();
+    });
   });
 
   describe('PUT /api/events/:id', () => {
@@ -205,6 +216,17 @@ describe('Event Routes (HTTP)', () => {
         sampleEventResponse.id,
         { name: 'Summit v2', ticketPrice: 125 }
       );
+    });
+
+    it('returns 400 VALIDATION_ERROR when update body is empty without calling EventService', async () => {
+      const response = await request(app)
+        .put(`/api/events/${sampleEventResponse.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({});
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
+      expect(eventServiceMock.updateEvent).not.toHaveBeenCalled();
     });
   });
 
