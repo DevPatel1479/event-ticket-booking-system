@@ -27,6 +27,10 @@ export class EventService {
     return this.eventRepository.create(data);
   }
 
+  async listUpcomingEvents(): Promise<Event[]> {
+    return this.eventRepository.findUpcoming(new Date());
+  }
+
   private validateCreateInput(input: CreateEventInput): CreateEventData {
     return {
       eventCode: this.normalizeEventCode(input?.eventCode),
