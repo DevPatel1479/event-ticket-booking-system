@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { EventItem, EventSearchFilters } from '../../domain/types/event';
 import { EventsApi } from '../../infrastructure/api/eventsApi';
+import { AlertBanner } from '../components/AlertBanner';
 import { EventCard } from '../components/EventCard';
 import { SearchFilterBar } from '../components/SearchFilterBar';
 
@@ -16,11 +17,17 @@ export interface EventsPageProps {
 export function EventsPage({ eventsApi, onBookEvent }: EventsPageProps) {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const runFetch = useCallback(async (fetcher: () => Promise<EventItem[]>) => {
+    setError(null);
     setLoading(true);
     try {
       setEvents(await fetcher());
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to load upcoming events'
+      );
     } finally {
       setLoading(false);
     }
@@ -56,6 +63,8 @@ export function EventsPage({ eventsApi, onBookEvent }: EventsPageProps) {
       </div>
 
       <SearchFilterBar onSearch={handleSearch} onReset={loadUpcoming} />
+
+      {error && <AlertBanner message={error} />}
 
       {loading ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
