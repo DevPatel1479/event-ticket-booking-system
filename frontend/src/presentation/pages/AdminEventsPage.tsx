@@ -80,8 +80,13 @@ export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
   };
 
   const handleDelete = async (eventId: string) => {
-    await eventsApi.remove(eventId);
-    setEvents((prev) => prev.filter((item) => item.id !== eventId));
+    setError(null);
+    try {
+      await eventsApi.remove(eventId);
+      setEvents((prev) => prev.filter((item) => item.id !== eventId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to delete event');
+    }
   };
 
   return (
