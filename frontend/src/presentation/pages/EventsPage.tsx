@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
-import { EventItem } from '../../domain/types/event';
+import { EventItem, EventSearchFilters } from '../../domain/types/event';
 import { EventsApi } from '../../infrastructure/api/eventsApi';
 import { EventCard } from '../components/EventCard';
+import { SearchFilterBar } from '../components/SearchFilterBar';
 
 export interface EventsPageProps {
   eventsApi: EventsApi;
@@ -16,18 +17,28 @@ export function EventsPage({ eventsApi, onBookEvent }: EventsPageProps) {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const loadUpcoming = useCallback(async () => {
+  const runFetch = useCallback(async (fetcher: () => Promise<EventItem[]>) => {
     setLoading(true);
     try {
-      const data = await eventsApi.listUpcoming();
-      setEvents(data);
+      setEvents(await fetcher());
     } finally {
       setLoading(false);
     }
-  }, [eventsApi]);
+  }, []);
+
+  const loadUpcoming = useCallback(() => {
+    void runFetch(() => eventsApi.listUpcoming());
+  }, [eventsApi, runFetch]);
+
+  const handleSearch = useCallback(
+    (filters: EventSearchFilters) => {
+      void runFetch(() => eventsApi.search(filters));
+    },
+    [eventsApi, runFetch]
+  );
 
   useEffect(() => {
-    void loadUpcoming();
+    loadUpcoming();
   }, [loadUpcoming]);
 
   return (
@@ -43,6 +54,8 @@ export function EventsPage({ eventsApi, onBookEvent }: EventsPageProps) {
           </p>
         </div>
       </div>
+
+      <SearchFilterBar onSearch={handleSearch} onReset={loadUpcoming} />
 
       {loading ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
