@@ -3,6 +3,7 @@ import { Ticket, X } from 'lucide-react';
 import { BookingItem } from '../../domain/types/booking';
 import { EventItem } from '../../domain/types/event';
 import { BookingsApi } from '../../infrastructure/api/bookingsApi';
+import { AlertBanner } from './AlertBanner';
 
 export interface BookTicketsModalProps {
   event: EventItem;
@@ -20,17 +21,33 @@ export function BookTicketsModal({
   onBooked,
   onClose,
 }: BookTicketsModalProps) {
-  const [tickets, setTickets] = useState(1);
+  const [ticketsInput, setTicketsInput] = useState('1');
+  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const safeTickets = Number.isFinite(tickets) && tickets > 0 ? tickets : 0;
-  const totalPrice = (event.ticketPrice * safeTickets).toFixed(2);
+  const parsedTickets = Number(ticketsInput);
+  const validPreviewCount =
+    Number.isInteger(parsedTickets) && parsedTickets > 0 ? parsedTickets : 0;
+  const totalPrice = (event.ticketPrice * validPreviewCount).toFixed(2);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setError(null);
+
+    if (
+      !Number.isInteger(parsedTickets) ||
+      parsedTickets < 1 ||
+      parsedTickets > event.seatsAvailable
+    ) {
+      setError(
+        `Please enter a whole number between 1 and ${event.seatsAvailable}`
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const booking = await bookingsApi.bookTickets(event.id, tickets);
+      const booking = await bookingsApi.bookTickets(event.id, parsedTickets);
       onBooked(booking);
     } finally {
       setSubmitting(false);
@@ -67,7 +84,9 @@ export function BookTicketsModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {error && <AlertBanner message={error} />}
+
           <div>
             <label
               htmlFor="booking-tickets-input"
@@ -81,8 +100,8 @@ export function BookTicketsModal({
               min={1}
               max={event.seatsAvailable}
               step={1}
-              value={Number.isNaN(tickets) ? '' : tickets}
-              onChange={(e) => setTickets(Number(e.target.value))}
+              value={ticketsInput}
+              onChange={(e) => setTicketsInput(e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
