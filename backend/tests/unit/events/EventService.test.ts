@@ -123,6 +123,17 @@ describe('EventService', () => {
       expect(eventRepo.create).not.toHaveBeenCalled();
     });
 
+    it('throws ValidationError when creating an event with ticketPrice 0 or seatsAvailable 0', async () => {
+      await expect(
+        eventService.createEvent(buildCreateInput({ ticketPrice: 0 }))
+      ).rejects.toThrow('Ticket price must be greater than 0');
+      await expect(
+        eventService.createEvent(buildCreateInput({ seatsAvailable: 0 }))
+      ).rejects.toThrow('Seats must be a whole number of at least 1');
+
+      expect(eventRepo.create).not.toHaveBeenCalled();
+    });
+
     it('throws ValidationError when dateTime is invalid', async () => {
       await expect(
         eventService.createEvent(
