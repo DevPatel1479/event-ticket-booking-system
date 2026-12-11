@@ -8,7 +8,7 @@ import {
 import { AuthApi } from '../../../src/infrastructure/api/authApi';
 
 function AuthProbe() {
-  const { user, isAuthenticated, isAdmin, login, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin, login, register, logout } = useAuth();
   return (
     <div>
       <span data-testid="auth-status">
@@ -26,6 +26,18 @@ function AuthProbe() {
         }
       >
         Sign In
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          void register({
+            name: 'Demo User',
+            email: 'user@eventhub.local',
+            password: 'UserPassword123!',
+          })
+        }
+      >
+        Sign Up
       </button>
       <button type="button" onClick={logout}>
         Sign Out
@@ -87,5 +99,38 @@ describe('AuthContext', () => {
     expect(screen.getByTestId('admin-status')).toHaveTextContent('user');
     expect(localStorage.getItem('eventhub_token')).toBeNull();
     expect(localStorage.getItem('eventhub_user')).toBeNull();
+  });
+
+  it('persists session and sets standard user state on register', async () => {
+    const user = userEvent.setup();
+    const authApi: AuthApi = {
+      login: vi.fn(),
+      register: vi.fn().mockResolvedValue({
+        token: 'jwt-user-token',
+        user: {
+          id: 'u-1',
+          name: 'Demo User',
+          email: 'user@eventhub.local',
+          role: 'USER',
+          createdAt: '2026-12-11T00:00:00.000Z',
+        },
+      }),
+    };
+
+    render(
+      <AuthProvider authApi={authApi}>
+        <AuthProbe />
+      </AuthProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: /sign up/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-status')).toHaveTextContent(
+        'authenticated'
+      );
+    });
+    expect(screen.getByTestId('admin-status')).toHaveTextContent('user');
+    expect(localStorage.getItem('eventhub_token')).toBe('jwt-user-token');
   });
 });
