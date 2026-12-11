@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { Search } from 'lucide-react';
+import { RotateCcw, Search } from 'lucide-react';
 import { EventSearchFilters } from '../../domain/types/event';
 
 export interface SearchFilterBarProps {
@@ -26,10 +26,7 @@ const LABEL_CLASS =
 /**
  * Responsive multi-criteria filter bar for searching events.
  */
-export function SearchFilterBar({
-  onSearch,
-  onReset: _onReset,
-}: SearchFilterBarProps) {
+export function SearchFilterBar({ onSearch, onReset }: SearchFilterBarProps) {
   const [filters, setFilters] = useState<EventSearchFilters>(INITIAL_FILTERS);
 
   const updateField = (field: keyof EventSearchFilters, value: string) => {
@@ -39,6 +36,11 @@ export function SearchFilterBar({
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     onSearch(filters);
+  };
+
+  const handleReset = () => {
+    setFilters(INITIAL_FILTERS);
+    onReset?.();
   };
 
   return (
@@ -161,6 +163,14 @@ export function SearchFilterBar({
           >
             <Search className="h-4 w-4" />
             Search Events
+          </button>
+          <button
+            type="button"
+            onClick={handleReset}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Clear
           </button>
         </div>
       </div>
