@@ -13,10 +13,14 @@ export class ApiError extends Error {
 export interface HttpClientConfig {
   baseUrl: string;
   getToken?: () => string | null;
+  onUnauthorized?: () => void;
 }
 
 export interface HttpClient {
+  get<T>(path: string): Promise<T>;
   post<T>(path: string, body?: unknown): Promise<T>;
+  put<T>(path: string, body?: unknown): Promise<T>;
+  delete(path: string): Promise<void>;
 }
 
 interface BackendErrorPayload {
@@ -49,30 +53,47 @@ async function parseErrorResponse(response: Response): Promise<ApiError> {
 }
 
 /**
- * Creates a lightweight fetch-based HTTP client that attaches Bearer JWT tokens.
+ * Creates a fetch-based HTTP client with Bearer JWT injection and structured error handling.
  */
 export function createHttpClient(config: HttpClientConfig): HttpClient {
+  async function request<T>(
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    path: string,
+    body?: unknown
+  ): Promise<T> {
+    const headers: Record<string, string> = {};
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+    }
+    const token = config.getToken?.();
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${config.baseUrl}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        config.onUnauthorized?.();
+      }
+      throw await parseErrorResponse(response);
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
+    return (await response.json()) as T;
+  }
+
   return {
-    async post<T>(path: string, body?: unknown): Promise<T> {
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-      };
-      const token = config.getToken?.();
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
-      }
-
-      const response = await fetch(`${config.baseUrl}${path}`, {
-        method: 'POST',
-        headers,
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-      });
-
-      if (!response.ok) {
-        throw await parseErrorResponse(response);
-      }
-
-      return (await response.json()) as T;
-    },
+    get: <T>(path: string) => request<T>('GET', path),
+    post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
+    put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
+    delete: (path: string) => request<void>('DELETE', path),
   };
 }
