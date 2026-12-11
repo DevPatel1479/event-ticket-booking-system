@@ -23,6 +23,42 @@ const INPUT_CLASS =
 const LABEL_CLASS =
   'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400';
 
+interface FilterInputProps {
+  id: string;
+  label: string;
+  type: 'text' | 'number' | 'date';
+  value: string;
+  placeholder?: string;
+  onChange: (value: string) => void;
+}
+
+function FilterInput({
+  id,
+  label,
+  type,
+  value,
+  placeholder,
+  onChange,
+}: FilterInputProps) {
+  return (
+    <div>
+      <label htmlFor={id} className={LABEL_CLASS}>
+        {label}
+      </label>
+      <input
+        id={id}
+        type={type}
+        min={type === 'number' ? '0' : undefined}
+        step={type === 'number' ? '0.01' : undefined}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className={INPUT_CLASS}
+      />
+    </div>
+  );
+}
+
 /**
  * Responsive multi-criteria filter bar for searching events.
  */
@@ -49,33 +85,22 @@ export function SearchFilterBar({ onSearch, onReset }: SearchFilterBarProps) {
       className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900"
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <label htmlFor="filter-name" className={LABEL_CLASS}>
-            Event Name
-          </label>
-          <input
-            id="filter-name"
-            type="text"
-            value={filters.name || ''}
-            onChange={(e) => updateField('name', e.target.value)}
-            placeholder="Search by title..."
-            className={INPUT_CLASS}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="filter-venue" className={LABEL_CLASS}>
-            Venue
-          </label>
-          <input
-            id="filter-venue"
-            type="text"
-            value={filters.venue || ''}
-            onChange={(e) => updateField('venue', e.target.value)}
-            placeholder="Search by venue..."
-            className={INPUT_CLASS}
-          />
-        </div>
+        <FilterInput
+          id="filter-name"
+          label="Event Name"
+          type="text"
+          value={filters.name || ''}
+          placeholder="Search by title..."
+          onChange={(v) => updateField('name', v)}
+        />
+        <FilterInput
+          id="filter-venue"
+          label="Venue"
+          type="text"
+          value={filters.venue || ''}
+          placeholder="Search by venue..."
+          onChange={(v) => updateField('venue', v)}
+        />
 
         <div>
           <label htmlFor="filter-category" className={LABEL_CLASS}>
@@ -98,63 +123,38 @@ export function SearchFilterBar({ onSearch, onReset }: SearchFilterBarProps) {
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label htmlFor="filter-min-price" className={LABEL_CLASS}>
-              Min Price ($)
-            </label>
-            <input
-              id="filter-min-price"
-              type="number"
-              min="0"
-              step="0.01"
-              value={filters.minPrice || ''}
-              onChange={(e) => updateField('minPrice', e.target.value)}
-              placeholder="0"
-              className={INPUT_CLASS}
-            />
-          </div>
-          <div>
-            <label htmlFor="filter-max-price" className={LABEL_CLASS}>
-              Max Price ($)
-            </label>
-            <input
-              id="filter-max-price"
-              type="number"
-              min="0"
-              step="0.01"
-              value={filters.maxPrice || ''}
-              onChange={(e) => updateField('maxPrice', e.target.value)}
-              placeholder="500"
-              className={INPUT_CLASS}
-            />
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor="filter-start-date" className={LABEL_CLASS}>
-            Start Date
-          </label>
-          <input
-            id="filter-start-date"
-            type="date"
-            value={filters.startDate || ''}
-            onChange={(e) => updateField('startDate', e.target.value)}
-            className={INPUT_CLASS}
+          <FilterInput
+            id="filter-min-price"
+            label="Min Price ($)"
+            type="number"
+            value={filters.minPrice || ''}
+            placeholder="0"
+            onChange={(v) => updateField('minPrice', v)}
+          />
+          <FilterInput
+            id="filter-max-price"
+            label="Max Price ($)"
+            type="number"
+            value={filters.maxPrice || ''}
+            placeholder="500"
+            onChange={(v) => updateField('maxPrice', v)}
           />
         </div>
 
-        <div>
-          <label htmlFor="filter-end-date" className={LABEL_CLASS}>
-            End Date
-          </label>
-          <input
-            id="filter-end-date"
-            type="date"
-            value={filters.endDate || ''}
-            onChange={(e) => updateField('endDate', e.target.value)}
-            className={INPUT_CLASS}
-          />
-        </div>
+        <FilterInput
+          id="filter-start-date"
+          label="Start Date"
+          type="date"
+          value={filters.startDate || ''}
+          onChange={(v) => updateField('startDate', v)}
+        />
+        <FilterInput
+          id="filter-end-date"
+          label="End Date"
+          type="date"
+          value={filters.endDate || ''}
+          onChange={(v) => updateField('endDate', v)}
+        />
 
         <div className="flex items-end gap-2 sm:col-span-2">
           <button
