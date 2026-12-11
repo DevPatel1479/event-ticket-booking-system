@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Plus, PlusCircle, ShieldCheck, Trash2 } from 'lucide-react';
+import {
+  Loader2,
+  Pencil,
+  Plus,
+  PlusCircle,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
 import { CreateEventPayload, EventItem } from '../../domain/types/event';
 import { EventsApi } from '../../infrastructure/api/eventsApi';
 import { AddSeatsModal } from '../components/AddSeatsModal';
@@ -20,6 +27,7 @@ export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [seatsEvent, setSeatsEvent] = useState<EventItem | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -81,11 +89,14 @@ export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
 
   const handleDelete = async (eventId: string) => {
     setError(null);
+    setDeletingId(eventId);
     try {
       await eventsApi.remove(eventId);
       setEvents((prev) => prev.filter((item) => item.id !== eventId));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to delete event');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -189,11 +200,21 @@ export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
                       </button>
                       <button
                         type="button"
+                        disabled={deletingId === event.id}
                         onClick={() => void handleDelete(event.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Delete
+                        {deletingId === event.id ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            Deleting...
+                          </>
+                        ) : (
+                          <>
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </>
+                        )}
                       </button>
                     </div>
                   </td>
