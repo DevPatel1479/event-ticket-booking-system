@@ -3,7 +3,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../../../src/application/context/AuthContext';
 import { AuthApi } from '../../../src/infrastructure/api/authApi';
-import { ProtectedRoute } from '../../../src/presentation/components/ProtectedRoute';
+import {
+  GuestOnlyRoute,
+  ProtectedRoute,
+} from '../../../src/presentation/components/ProtectedRoute';
 
 const stubAuthApi: AuthApi = {
   login: vi.fn(),
@@ -91,5 +94,34 @@ describe('ProtectedRoute', () => {
     );
 
     expect(screen.getByText('Admin Portal')).toBeInTheDocument();
+  });
+
+  it('redirects authenticated users away from GuestOnlyRoute to /events', () => {
+    localStorage.setItem('eventhub_token', 'jwt-user');
+    localStorage.setItem(
+      'eventhub_user',
+      JSON.stringify({ id: 'u1', name: 'Demo', email: 'u@test.com', role: 'USER', createdAt: '' })
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/login']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <AuthProvider authApi={stubAuthApi}>
+          <Routes>
+            <Route path="/events" element={<div>Events Page</div>} />
+            <Route
+              path="/login"
+              element={
+                <GuestOnlyRoute>
+                  <div>Login Screen</div>
+                </GuestOnlyRoute>
+              }
+            />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Events Page')).toBeInTheDocument();
+    expect(screen.queryByText('Login Screen')).not.toBeInTheDocument();
   });
 });
