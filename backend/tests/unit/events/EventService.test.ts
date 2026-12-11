@@ -300,6 +300,19 @@ describe('EventService', () => {
 
       expect(eventRepo.update).not.toHaveBeenCalled();
     });
+
+    it('throws ValidationError when updating an event with ticketPrice 0 or seatsAvailable 0', async () => {
+      eventRepo.findById.mockResolvedValue(sampleEvent);
+
+      await expect(
+        eventService.updateEvent('event-1', { ticketPrice: 0 })
+      ).rejects.toThrow('Ticket price must be greater than 0');
+      await expect(
+        eventService.updateEvent('event-1', { seatsAvailable: 0 })
+      ).rejects.toThrow('Seats must be a whole number of at least 1');
+
+      expect(eventRepo.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('deleteEvent', () => {
