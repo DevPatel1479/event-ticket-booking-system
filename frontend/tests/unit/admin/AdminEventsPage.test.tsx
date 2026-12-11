@@ -1,0 +1,69 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { EventItem } from '../../../src/domain/types/event';
+import { EventsApi } from '../../../src/infrastructure/api/eventsApi';
+import { AdminEventsPage } from '../../../src/presentation/pages/AdminEventsPage';
+
+const existingEvent: EventItem = {
+  id: 'e1',
+  eventCode: 'CONC-2027-01',
+  name: 'Midnight Electric Live',
+  venue: 'Starlight Arena',
+  category: 'concert',
+  dateTime: '2027-04-18T19:30:00.000Z',
+  ticketPrice: 79.99,
+  seatsAvailable: 150,
+  createdAt: '',
+  updatedAt: '',
+};
+
+function createStubEventsApi(overrides: Partial<EventsApi> = {}): EventsApi {
+  return {
+    listUpcoming: vi.fn(),
+    search: vi.fn().mockResolvedValue([existingEvent]),
+    create: vi.fn(),
+    update: vi.fn(),
+    addSeats: vi.fn(),
+    remove: vi.fn(),
+    ...overrides,
+  };
+}
+
+describe('AdminEventsPage', () => {
+  it('loads all events and creates a new event via EventFormModal', async () => {
+    const user = userEvent.setup();
+    const createdEvent: EventItem = {
+      ...existingEvent,
+      id: 'e2',
+      eventCode: 'CONF-2027-99',
+      name: 'Dev Summit',
+      venue: 'Grand Hall',
+      category: 'conference',
+    };
+    const eventsApi = createStubEventsApi({
+      create: vi.fn().mockResolvedValue(createdEvent),
+    });
+
+    render(<AdminEventsPage eventsApi={eventsApi} />);
+
+    expect(
+      await screen.findByText('Midnight Electric Live')
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /new event/i }));
+    await user.type(screen.getByLabelText(/event code/i), 'CONF-2027-99');
+    await user.type(screen.getByLabelText(/event name/i), 'Dev Summit');
+    await user.type(screen.getByLabelText(/venue/i), 'Grand Hall');
+    await user.selectOptions(screen.getByLabelText(/category/i), 'conference');
+    await user.type(screen.getByLabelText(/date & time/i), '2027-06-15T18:30');
+    await user.type(screen.getByLabelText(/ticket price/i), '99');
+    await user.type(screen.getByLabelText(/seats available/i), '100');
+    await user.click(screen.getByRole('button', { name: /create event/i }));
+
+    await waitFor(() => {
+      expect(eventsApi.create).toHaveBeenCalledTimes(1);
+    });
+    expect(await screen.findByText('Dev Summit')).toBeInTheDocument();
+  });
+});
