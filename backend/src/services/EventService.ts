@@ -151,7 +151,7 @@ export class EventService {
       data.ticketPrice = this.validateTicketPrice(input.ticketPrice);
     }
     if (input.seatsAvailable !== undefined) {
-      data.seatsAvailable = this.validateSeatsCount(input.seatsAvailable, 0);
+      data.seatsAvailable = this.validateSeatsCount(input.seatsAvailable, 1);
     }
 
     return data;

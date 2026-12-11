@@ -63,12 +63,6 @@ export const eventIdParamSchema = z.object({
 });
 
 export const updateEventSchema = createEventSchema
-  .extend({
-    seatsAvailable: z
-      .number({ required_error: 'Seats available is required' })
-      .int('Seats available must be a non-negative whole number')
-      .min(0, 'Seats available must be a non-negative whole number'),
-  })
   .partial()
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided for update',
