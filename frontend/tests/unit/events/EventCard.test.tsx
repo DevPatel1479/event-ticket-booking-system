@@ -35,4 +35,12 @@ describe('EventCard', () => {
     await user.click(bookBtn);
     expect(onBook).toHaveBeenCalledWith(baseEvent);
   });
+
+  it('disables Book button with Sold Out label when seatsAvailable is 0', () => {
+    render(
+      <EventCard event={{ ...baseEvent, seatsAvailable: 0 }} onBook={vi.fn()} />
+    );
+
+    expect(screen.getByRole('button', { name: /sold out/i })).toBeDisabled();
+  });
 });
