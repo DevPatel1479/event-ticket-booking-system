@@ -127,4 +127,41 @@ describe('httpClient', () => {
     });
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
   });
+
+  it('normalizes trailing slash in baseUrl, omits Authorization when unauthenticated, and handles non-JSON errors', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: 'ok' }), { status: 200 })
+      )
+      .mockResolvedValueOnce(
+        new Response('Bad Gateway', {
+          status: 502,
+          statusText: 'Bad Gateway',
+        })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const client = createHttpClient({
+      baseUrl: 'http://localhost:5000/api/',
+      getToken: () => null,
+    });
+
+    await client.get('/health');
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:5000/api/health',
+      expect.objectContaining({
+        method: 'GET',
+        headers: {},
+      })
+    );
+
+    await expect(client.get('/events')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 502,
+      code: 'HTTP_ERROR',
+      message: 'Bad Gateway',
+    });
+  });
 });
