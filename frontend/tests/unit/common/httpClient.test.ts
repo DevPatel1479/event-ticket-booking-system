@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createHttpClient } from '../../../src/infrastructure/api/httpClient';
+import {
+  ApiError,
+  createHttpClient,
+} from '../../../src/infrastructure/api/httpClient';
 
 describe('httpClient', () => {
   afterEach(() => {
@@ -36,5 +39,40 @@ describe('httpClient', () => {
         }),
       })
     );
+  });
+
+  it('throws ApiError with status, code, and message when backend returns an error payload', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: {
+            code: 'CONFLICT',
+            message: 'Only 1 seat(s) available for this event',
+          },
+        }),
+        {
+          status: 409,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const client = createHttpClient({ baseUrl: 'http://localhost:5000/api' });
+
+    await expect(
+      client.post('/events/1/book', { tickets: 5 })
+    ).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 409,
+      code: 'CONFLICT',
+      message: 'Only 1 seat(s) available for this event',
+    });
+
+    try {
+      await client.post('/events/1/book', { tickets: 5 });
+    } catch (err) {
+      expect(err).toBeInstanceOf(ApiError);
+    }
   });
 });
