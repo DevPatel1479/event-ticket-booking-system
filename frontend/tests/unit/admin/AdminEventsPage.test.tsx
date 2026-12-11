@@ -150,4 +150,28 @@ describe('AdminEventsPage', () => {
       screen.queryByText('Midnight Electric Live')
     ).not.toBeInTheDocument();
   });
+
+  it('displays error AlertBanner when deleting an event with bookings fails', async () => {
+    const user = userEvent.setup();
+    const eventsApi = createStubEventsApi({
+      remove: vi
+        .fn()
+        .mockRejectedValue(
+          new Error('Cannot delete an event with existing bookings')
+        ),
+    });
+
+    render(<AdminEventsPage eventsApi={eventsApi} />);
+
+    expect(
+      await screen.findByText('Midnight Electric Live')
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /delete/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /cannot delete an event with existing bookings/i
+    );
+    expect(screen.getByText('Midnight Electric Live')).toBeInTheDocument();
+  });
 });
