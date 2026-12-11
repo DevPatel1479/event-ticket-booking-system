@@ -49,6 +49,10 @@ export function BookTicketsModal({
     try {
       const booking = await bookingsApi.bookTickets(event.id, parsedTickets);
       onBooked(booking);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to complete booking'
+      );
     } finally {
       setSubmitting(false);
     }
