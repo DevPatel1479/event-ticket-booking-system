@@ -26,3 +26,16 @@ export function ProtectedRoute({
 
   return <>{children}</>;
 }
+
+/**
+ * Redirects already-authenticated users away from guest-only pages (/login, /register).
+ */
+export function GuestOnlyRoute({ children }: { children: ReactNode }) {
+  const { isAuthenticated } = useAuth();
+
+  if (isAuthenticated) {
+    return <Navigate to="/events" replace />;
+  }
+
+  return <>{children}</>;
+}
