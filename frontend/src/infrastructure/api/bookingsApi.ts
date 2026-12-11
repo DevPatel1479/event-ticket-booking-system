@@ -3,6 +3,7 @@ import { HttpClient } from './httpClient';
 
 export interface BookingsApi {
   bookTickets(eventId: string, tickets: number): Promise<BookingItem>;
+  getMyBookings(): Promise<BookingItem[]>;
 }
 
 /**
@@ -14,6 +15,9 @@ export function createBookingsApi(httpClient: HttpClient): BookingsApi {
       return httpClient.post<BookingItem>(`/events/${eventId}/book`, {
         tickets,
       });
+    },
+    getMyBookings(): Promise<BookingItem[]> {
+      return httpClient.get<BookingItem[]>('/bookings/me');
     },
   };
 }
