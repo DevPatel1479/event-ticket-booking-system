@@ -28,12 +28,12 @@ export const createEventSchema = z.object({
   }),
   ticketPrice: z
     .number({ required_error: 'Ticket price is required' })
-    .finite('Ticket price must be a non-negative number')
-    .min(0, 'Ticket price must be a non-negative number'),
+    .finite('Ticket price must be greater than 0')
+    .gt(0, 'Ticket price must be greater than 0'),
   seatsAvailable: z
     .number({ required_error: 'Seats available is required' })
-    .int('Seats available must be a non-negative whole number')
-    .min(0, 'Seats available must be a non-negative whole number'),
+    .int('Seats available must be a whole number of at least 1')
+    .min(1, 'Seats available must be a whole number of at least 1'),
 });
 
 export const searchEventsQuerySchema = z.object({
@@ -63,6 +63,12 @@ export const eventIdParamSchema = z.object({
 });
 
 export const updateEventSchema = createEventSchema
+  .extend({
+    seatsAvailable: z
+      .number({ required_error: 'Seats available is required' })
+      .int('Seats available must be a non-negative whole number')
+      .min(0, 'Seats available must be a non-negative whole number'),
+  })
   .partial()
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided for update',

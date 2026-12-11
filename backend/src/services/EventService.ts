@@ -39,10 +39,10 @@ export class EventService {
       this.validateDateTime(v)
     );
     const minPrice = this.validateOptional(criteria.minPrice, (v) =>
-      this.validateTicketPrice(v)
+      this.validateTicketPrice(v, true)
     );
     const maxPrice = this.validateOptional(criteria.maxPrice, (v) =>
-      this.validateTicketPrice(v)
+      this.validateTicketPrice(v, true)
     );
 
     if (startDate && endDate && startDate > endDate) {
@@ -125,7 +125,7 @@ export class EventService {
       category: this.normalizeCategory(input?.category),
       dateTime: this.validateDateTime(input?.dateTime),
       ticketPrice: this.validateTicketPrice(input?.ticketPrice),
-      seatsAvailable: this.validateSeatsCount(input?.seatsAvailable, 0),
+      seatsAvailable: this.validateSeatsCount(input?.seatsAvailable, 1),
     };
   }
 
@@ -184,8 +184,14 @@ export class EventService {
     return value;
   }
 
-  private validateTicketPrice(value: unknown): number {
-    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+  private validateTicketPrice(value: unknown, allowZero = false): number {
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new ValidationError('Ticket price must be a non-negative number');
+    }
+    if (!allowZero && value <= 0) {
+      throw new ValidationError('Ticket price must be greater than 0');
+    }
+    if (allowZero && value < 0) {
       throw new ValidationError('Ticket price must be a non-negative number');
     }
     return value;
