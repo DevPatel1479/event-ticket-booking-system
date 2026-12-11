@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Ticket } from 'lucide-react';
 import { BookingItem } from '../../domain/types/booking';
 import { BookingsApi } from '../../infrastructure/api/bookingsApi';
+import { AlertBanner } from '../components/AlertBanner';
 import { BookingCard } from '../components/BookingCard';
 
 export interface MyBookingsPageProps {
@@ -14,16 +15,24 @@ export interface MyBookingsPageProps {
 export function MyBookingsPage({ bookingsApi }: MyBookingsPageProps) {
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
     const load = async () => {
+      setError(null);
       setLoading(true);
       try {
         const data = await bookingsApi.getMyBookings();
         if (mounted) {
           setBookings(data);
+        }
+      } catch (err) {
+        if (mounted) {
+          setError(
+            err instanceof Error ? err.message : 'Unable to load bookings'
+          );
         }
       } finally {
         if (mounted) {
@@ -38,11 +47,16 @@ export function MyBookingsPage({ bookingsApi }: MyBookingsPageProps) {
   }, [bookingsApi]);
 
   const handleCancel = async (booking: BookingItem) => {
+    setError(null);
     setCancellingId(booking.id);
     try {
       const updated = await bookingsApi.cancelBooking(booking.id);
       setBookings((prev) =>
         prev.map((item) => (item.id === updated.id ? updated : item))
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to cancel booking'
       );
     } finally {
       setCancellingId(null);
@@ -60,6 +74,8 @@ export function MyBookingsPage({ bookingsApi }: MyBookingsPageProps) {
           View your ticket reservations and manage upcoming cancellations.
         </p>
       </div>
+
+      {error && <AlertBanner message={error} />}
 
       {loading ? (
         <div className="space-y-4">
