@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { PlusCircle, X } from 'lucide-react';
 import { EventItem } from '../../domain/types/event';
+import { AlertBanner } from './AlertBanner';
 
 export interface AddSeatsModalProps {
   event: EventItem;
@@ -17,13 +18,24 @@ export function AddSeatsModal({
   onClose,
 }: AddSeatsModalProps) {
   const [seatsInput, setSeatsInput] = useState('10');
+  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setError(null);
+
+    const parsedSeats = Number(seatsInput);
+    if (!Number.isInteger(parsedSeats) || parsedSeats < 1) {
+      setError('Seats to add must be a whole number of at least 1');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      await onSubmit(Number(seatsInput));
+      await onSubmit(parsedSeats);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to add seats');
     } finally {
       setSubmitting(false);
     }
@@ -59,7 +71,9 @@ export function AddSeatsModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {error && <AlertBanner message={error} />}
+
           <div>
             <label
               htmlFor="add-seats-input"
