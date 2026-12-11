@@ -128,4 +128,26 @@ describe('AdminEventsPage', () => {
     });
     expect(await screen.findByText('200')).toBeInTheDocument();
   });
+
+  it('deletes an event when Delete is clicked', async () => {
+    const user = userEvent.setup();
+    const eventsApi = createStubEventsApi({
+      remove: vi.fn().mockResolvedValue(undefined),
+    });
+
+    render(<AdminEventsPage eventsApi={eventsApi} />);
+
+    expect(
+      await screen.findByText('Midnight Electric Live')
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /delete/i }));
+
+    await waitFor(() => {
+      expect(eventsApi.remove).toHaveBeenCalledWith('e1');
+    });
+    expect(
+      screen.queryByText('Midnight Electric Live')
+    ).not.toBeInTheDocument();
+  });
 });
