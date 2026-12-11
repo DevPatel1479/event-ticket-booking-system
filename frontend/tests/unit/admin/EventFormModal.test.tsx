@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { EventItem } from '../../../src/domain/types/event';
 import { EventFormModal } from '../../../src/presentation/components/EventFormModal';
 
 describe('EventFormModal', () => {
@@ -30,6 +31,49 @@ describe('EventFormModal', () => {
         ticketPrice: 99.5,
         seatsAvailable: 120,
       });
+    });
+  });
+
+  it('prefills fields in edit mode and submits updated payload', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const existingEvent: EventItem = {
+      id: 'e1',
+      eventCode: 'CONC-2027-01',
+      name: 'Old Show Name',
+      venue: 'Starlight Arena',
+      category: 'concert',
+      dateTime: '2027-04-18T19:30:00.000Z',
+      ticketPrice: 75,
+      seatsAvailable: 50,
+      createdAt: '',
+      updatedAt: '',
+    };
+
+    render(
+      <EventFormModal
+        initialEvent={existingEvent}
+        onSubmit={onSubmit}
+        onClose={vi.fn()}
+      />
+    );
+
+    const nameInput = screen.getByLabelText(/event name/i);
+    expect(nameInput).toHaveValue('Old Show Name');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Updated Show Name');
+
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventCode: 'CONC-2027-01',
+          name: 'Updated Show Name',
+          ticketPrice: 75,
+          seatsAvailable: 50,
+        })
+      );
     });
   });
 });
