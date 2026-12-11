@@ -1,0 +1,149 @@
+import { useEffect, useState } from 'react';
+import { Plus, ShieldCheck } from 'lucide-react';
+import { CreateEventPayload, EventItem } from '../../domain/types/event';
+import { EventsApi } from '../../infrastructure/api/eventsApi';
+import { AlertBanner } from '../components/AlertBanner';
+import { EventFormModal } from '../components/EventFormModal';
+
+export interface AdminEventsPageProps {
+  eventsApi: EventsApi;
+}
+
+/**
+ * Responsive Admin dashboard for managing events and seat inventory.
+ */
+export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      setError(null);
+      setLoading(true);
+      try {
+        const data = await eventsApi.search({});
+        if (mounted) {
+          setEvents(data);
+        }
+      } catch (err) {
+        if (mounted) {
+          setError(
+            err instanceof Error ? err.message : 'Unable to load events'
+          );
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    };
+    void load();
+    return () => {
+      mounted = false;
+    };
+  }, [eventsApi]);
+
+  const handleCreate = async (payload: CreateEventPayload) => {
+    const created = await eventsApi.create(payload);
+    setEvents((prev) => [...prev, created]);
+    setShowCreateModal(false);
+  };
+
+  return (
+    <section className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
+            <ShieldCheck className="h-7 w-7 text-indigo-600 dark:text-indigo-400" />
+            Admin Event Portal
+          </h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            Create, edit, delete events, and manage seat capacity.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowCreateModal(true)}
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
+        >
+          <Plus className="h-4 w-4" />
+          New Event
+        </button>
+      </div>
+
+      {error && <AlertBanner message={error} />}
+
+      {loading ? (
+        <div className="space-y-3">
+          {[1, 2, 3].map((slot) => (
+            <div
+              key={slot}
+              className="h-16 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+            />
+          ))}
+        </div>
+      ) : events.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+          No events found. Click &quot;New Event&quot; to create one.
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <table className="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-800">
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+              <tr>
+                <th className="px-4 py-3">Code</th>
+                <th className="px-4 py-3">Event</th>
+                <th className="px-4 py-3">Date &amp; Time</th>
+                <th className="px-4 py-3">Price</th>
+                <th className="px-4 py-3">Seats</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {events.map((event) => (
+                <tr
+                  key={event.id}
+                  className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                >
+                  <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">
+                    {event.eventCode}
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="font-semibold text-slate-900 dark:text-white">
+                      {event.name}
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {event.venue} · {event.category}
+                    </p>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-slate-600 dark:text-slate-300">
+                    {new Date(event.dateTime).toLocaleString(undefined, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900 dark:text-white">
+                    ${event.ticketPrice.toFixed(2)}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-700 dark:text-slate-300">
+                    {event.seatsAvailable}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {showCreateModal && (
+        <EventFormModal
+          onSubmit={handleCreate}
+          onClose={() => setShowCreateModal(false)}
+        />
+      )}
+    </section>
+  );
+}
