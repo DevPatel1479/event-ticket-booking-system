@@ -10,6 +10,7 @@ export interface EventCardProps {
  * Responsive card displaying an event summary and booking trigger.
  */
 export function EventCard({ event, onBook }: EventCardProps) {
+  const isSoldOut = event.seatsAvailable < 1;
   const formattedDate = new Date(event.dateTime).toLocaleString(undefined, {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -59,11 +60,12 @@ export function EventCard({ event, onBook }: EventCardProps) {
 
         <button
           type="button"
+          disabled={isSoldOut}
           onClick={() => onBook(event)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
         >
           <Ticket className="h-4 w-4" />
-          Book
+          {isSoldOut ? 'Sold Out' : 'Book'}
         </button>
       </div>
     </article>
