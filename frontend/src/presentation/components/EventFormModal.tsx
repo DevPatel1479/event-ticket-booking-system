@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { CalendarPlus, X } from 'lucide-react';
 import { CreateEventPayload, EventItem } from '../../domain/types/event';
+import { AlertBanner } from './AlertBanner';
 
 export interface EventFormModalProps {
   initialEvent?: EventItem | null;
@@ -48,10 +49,12 @@ export function EventFormModal({
   const [seatsAvailable, setSeatsAvailable] = useState(
     initialEvent ? String(initialEvent.seatsAvailable) : ''
   );
+  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setError(null);
     setSubmitting(true);
     try {
       await onSubmit({
@@ -63,6 +66,8 @@ export function EventFormModal({
         ticketPrice: Number(ticketPrice),
         seatsAvailable: Number(seatsAvailable),
       });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save event');
     } finally {
       setSubmitting(false);
     }
@@ -95,6 +100,7 @@ export function EventFormModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {error && <AlertBanner message={error} />}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label
