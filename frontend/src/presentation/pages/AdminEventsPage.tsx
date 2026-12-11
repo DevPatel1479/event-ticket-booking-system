@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Plus, PlusCircle, ShieldCheck } from 'lucide-react';
+import { Pencil, Plus, PlusCircle, ShieldCheck, Trash2 } from 'lucide-react';
 import { CreateEventPayload, EventItem } from '../../domain/types/event';
 import { EventsApi } from '../../infrastructure/api/eventsApi';
 import { AddSeatsModal } from '../components/AddSeatsModal';
@@ -77,6 +77,11 @@ export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
     const updated = await eventsApi.addSeats(seatsEvent.id, seats);
     replaceEventInList(updated);
     setSeatsEvent(null);
+  };
+
+  const handleDelete = async (eventId: string) => {
+    await eventsApi.remove(eventId);
+    setEvents((prev) => prev.filter((item) => item.id !== eventId));
   };
 
   return (
@@ -176,6 +181,14 @@ export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
                       >
                         <PlusCircle className="h-3.5 w-3.5" />
                         Add Seats
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(event.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
                       </button>
                     </div>
                   </td>
