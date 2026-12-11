@@ -1,0 +1,21 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createBookingsApi } from '../../../src/infrastructure/api/bookingsApi';
+import { HttpClient } from '../../../src/infrastructure/api/httpClient';
+
+describe('bookingsApi', () => {
+  it('posts ticket reservation to /events/:id/book', async () => {
+    const mockBooking = { id: 'b1', tickets: 2, totalPrice: 159.98, status: 'CONFIRMED' };
+    const httpClient = {
+      get: vi.fn(),
+      post: vi.fn().mockResolvedValue(mockBooking),
+      put: vi.fn(),
+      delete: vi.fn(),
+    } satisfies HttpClient;
+
+    const bookingsApi = createBookingsApi(httpClient);
+    const result = await bookingsApi.bookTickets('e1', 2);
+
+    expect(httpClient.post).toHaveBeenCalledWith('/events/e1/book', { tickets: 2 });
+    expect(result).toEqual(mockBooking);
+  });
+});
