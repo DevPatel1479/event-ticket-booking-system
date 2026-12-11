@@ -1,9 +1,18 @@
-import { EventItem, EventSearchFilters } from '../../domain/types/event';
+import {
+  CreateEventPayload,
+  EventItem,
+  EventSearchFilters,
+  UpdateEventPayload,
+} from '../../domain/types/event';
 import { HttpClient } from './httpClient';
 
 export interface EventsApi {
   listUpcoming(): Promise<EventItem[]>;
   search(filters: EventSearchFilters): Promise<EventItem[]>;
+  create(payload: CreateEventPayload): Promise<EventItem>;
+  update(id: string, payload: UpdateEventPayload): Promise<EventItem>;
+  addSeats(id: string, seats: number): Promise<EventItem>;
+  remove(id: string): Promise<void>;
 }
 
 function buildSearchQuery(filters: EventSearchFilters): string {
@@ -28,6 +37,18 @@ export function createEventsApi(httpClient: HttpClient): EventsApi {
     },
     search(filters: EventSearchFilters): Promise<EventItem[]> {
       return httpClient.get<EventItem[]>(buildSearchQuery(filters));
+    },
+    create(payload: CreateEventPayload): Promise<EventItem> {
+      return httpClient.post<EventItem>('/events', payload);
+    },
+    update(id: string, payload: UpdateEventPayload): Promise<EventItem> {
+      return httpClient.put<EventItem>(`/events/${id}`, payload);
+    },
+    addSeats(id: string, seats: number): Promise<EventItem> {
+      return httpClient.post<EventItem>(`/events/${id}/add-seats`, { seats });
+    },
+    remove(id: string): Promise<void> {
+      return httpClient.delete(`/events/${id}`);
     },
   };
 }
