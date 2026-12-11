@@ -1,4 +1,4 @@
-import { ReactNode, useMemo } from 'react';
+import { ReactNode, useMemo, useState } from 'react';
 import {
   BrowserRouter,
   MemoryRouter,
@@ -18,7 +18,9 @@ import {
   createBookingsApi,
 } from './infrastructure/api/bookingsApi';
 import { createEventsApi, EventsApi } from './infrastructure/api/eventsApi';
+import { EventItem } from './domain/types/event';
 import { createHttpClient } from './infrastructure/api/httpClient';
+import { BookTicketsModal } from './presentation/components/BookTicketsModal';
 import { Navbar } from './presentation/components/Navbar';
 import {
   GuestOnlyRoute,
@@ -92,6 +94,13 @@ export default function App({ services, initialEntries }: AppProps) {
     () => services ?? createDefaultServices(),
     [services]
   );
+  const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
+  const [eventsRefreshKey, setEventsRefreshKey] = useState(0);
+
+  const handleBooked = () => {
+    setSelectedEvent(null);
+    setEventsRefreshKey((prev) => prev + 1);
+  };
 
   return (
     <ThemeProvider>
@@ -124,7 +133,8 @@ export default function App({ services, initialEntries }: AppProps) {
                     <ProtectedRoute>
                       <EventsPage
                         eventsApi={resolvedServices.eventsApi}
-                        onBookEvent={() => {}}
+                        onBookEvent={setSelectedEvent}
+                        refreshKey={eventsRefreshKey}
                       />
                     </ProtectedRoute>
                   }
@@ -150,6 +160,14 @@ export default function App({ services, initialEntries }: AppProps) {
                 <Route path="*" element={<Navigate to="/events" replace />} />
               </Routes>
             </main>
+            {selectedEvent && (
+              <BookTicketsModal
+                event={selectedEvent}
+                bookingsApi={resolvedServices.bookingsApi}
+                onBooked={handleBooked}
+                onClose={() => setSelectedEvent(null)}
+              />
+            )}
           </div>
         </RouterShell>
       </AuthProvider>

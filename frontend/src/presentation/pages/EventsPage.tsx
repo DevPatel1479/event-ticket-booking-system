@@ -9,12 +9,17 @@ import { SearchFilterBar } from '../components/SearchFilterBar';
 export interface EventsPageProps {
   eventsApi: EventsApi;
   onBookEvent: (event: EventItem) => void;
+  refreshKey?: number;
 }
 
 /**
  * Responsive upcoming events catalog page supporting light and dark themes.
  */
-export function EventsPage({ eventsApi, onBookEvent }: EventsPageProps) {
+export function EventsPage({
+  eventsApi,
+  onBookEvent,
+  refreshKey = 0,
+}: EventsPageProps) {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +51,7 @@ export function EventsPage({ eventsApi, onBookEvent }: EventsPageProps) {
 
   useEffect(() => {
     loadUpcoming();
-  }, [loadUpcoming]);
+  }, [loadUpcoming, refreshKey]);
 
   return (
     <section className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">

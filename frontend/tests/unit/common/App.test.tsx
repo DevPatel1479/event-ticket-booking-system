@@ -92,7 +92,7 @@ describe('App', () => {
       tickets: 3,
       totalPrice: 240,
       status: 'CONFIRMED',
-      createdAt: '2026-04-01T10:00:00.000Z',
+      bookedAt: '2026-04-01T10:00:00.000Z',
       event: updatedEvent,
     };
 
