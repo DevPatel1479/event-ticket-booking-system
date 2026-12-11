@@ -66,4 +66,37 @@ describe('AdminEventsPage', () => {
     });
     expect(await screen.findByText('Dev Summit')).toBeInTheDocument();
   });
+
+  it('edits an existing event via EventFormModal and updates table row', async () => {
+    const user = userEvent.setup();
+    const updatedEvent: EventItem = {
+      ...existingEvent,
+      name: 'Midnight Electric Deluxe',
+    };
+    const eventsApi = createStubEventsApi({
+      update: vi.fn().mockResolvedValue(updatedEvent),
+    });
+
+    render(<AdminEventsPage eventsApi={eventsApi} />);
+
+    expect(
+      await screen.findByText('Midnight Electric Live')
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /edit/i }));
+    const nameInput = screen.getByLabelText(/event name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Midnight Electric Deluxe');
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(eventsApi.update).toHaveBeenCalledWith(
+        'e1',
+        expect.objectContaining({ name: 'Midnight Electric Deluxe' })
+      );
+    });
+    expect(
+      await screen.findByText('Midnight Electric Deluxe')
+    ).toBeInTheDocument();
+  });
 });
