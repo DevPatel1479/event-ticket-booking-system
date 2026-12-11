@@ -1,4 +1,5 @@
 import { Calendar, MapPin, Ticket, XCircle } from 'lucide-react';
+import { canCancelBooking } from '../../domain/bookings/bookingRules';
 import { BookingItem } from '../../domain/types/booking';
 
 export interface BookingCardProps {
@@ -77,7 +78,7 @@ export function BookingCard({
           </p>
         </div>
 
-        {booking.status === 'CONFIRMED' && (
+        {canCancelBooking(booking) && (
           <button
             type="button"
             disabled={cancelling}
