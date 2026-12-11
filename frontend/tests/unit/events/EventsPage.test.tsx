@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { EventItem } from '../../../src/domain/types/event';
 import { EventsApi } from '../../../src/infrastructure/api/eventsApi';
@@ -41,5 +42,38 @@ describe('EventsPage', () => {
       await screen.findByText('Midnight Electric Live')
     ).toBeInTheDocument();
     expect(eventsApi.listUpcoming).toHaveBeenCalledTimes(1);
+  });
+
+  it('filters events via SearchFilterBar and reloads upcoming events on Clear', async () => {
+    const user = userEvent.setup();
+    const filteredEvent: EventItem = {
+      ...sampleEvents[0],
+      id: 'e2',
+      eventCode: 'CONF-2027-02',
+      name: 'Cloud Engineering Summit',
+      category: 'conference',
+    };
+    const eventsApi = createStubEventsApi({
+      search: vi.fn().mockResolvedValue([filteredEvent]),
+    });
+
+    render(<EventsPage eventsApi={eventsApi} onBookEvent={vi.fn()} />);
+    await screen.findByText('Midnight Electric Live');
+
+    await user.type(screen.getByLabelText(/event name/i), 'Cloud');
+    await user.click(screen.getByRole('button', { name: /search events/i }));
+
+    expect(
+      await screen.findByText('Cloud Engineering Summit')
+    ).toBeInTheDocument();
+    expect(eventsApi.search).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Cloud' })
+    );
+
+    await user.click(screen.getByRole('button', { name: /clear/i }));
+    expect(
+      await screen.findByText('Midnight Electric Live')
+    ).toBeInTheDocument();
+    expect(eventsApi.listUpcoming).toHaveBeenCalledTimes(2);
   });
 });
