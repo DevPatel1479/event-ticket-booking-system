@@ -75,4 +75,56 @@ describe('httpClient', () => {
       expect(err).toBeInstanceOf(ApiError);
     }
   });
+
+  it('supports GET, PUT, and DELETE requests and calls onUnauthorized on 401 responses', async () => {
+    const onUnauthorized = vi.fn();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify([{ id: 'e1' }]), { status: 200 })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ id: 'e1', name: 'Updated' }), {
+          status: 200,
+        })
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: { code: 'UNAUTHORIZED', message: 'Invalid token' },
+          }),
+          { status: 401 }
+        )
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const client = createHttpClient({
+      baseUrl: 'http://localhost:5000/api',
+      getToken: () => 'jwt-token-123',
+      onUnauthorized,
+    });
+
+    const events = await client.get<Array<{ id: string }>>('/events');
+    expect(events).toEqual([{ id: 'e1' }]);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:5000/api/events',
+      expect.objectContaining({ method: 'GET' })
+    );
+
+    const updated = await client.put<{ id: string; name: string }>(
+      '/events/e1',
+      { name: 'Updated' }
+    );
+    expect(updated).toEqual({ id: 'e1', name: 'Updated' });
+
+    await expect(client.delete('/events/e1')).resolves.toBeUndefined();
+
+    await expect(client.get('/bookings/me')).rejects.toMatchObject({
+      status: 401,
+      code: 'UNAUTHORIZED',
+    });
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
 });
