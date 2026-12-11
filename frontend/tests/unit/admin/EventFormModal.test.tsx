@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { EventItem } from '../../../src/domain/types/event';
+import { ApiError } from '../../../src/infrastructure/api/httpClient';
 import { EventFormModal } from '../../../src/presentation/components/EventFormModal';
 
 describe('EventFormModal', () => {
@@ -75,5 +76,28 @@ describe('EventFormModal', () => {
         })
       );
     });
+  });
+
+  it('displays API error alert when event submission rejects', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi
+      .fn()
+      .mockRejectedValue(
+        new ApiError(409, 'CONFLICT', 'Event with code "CONF-1" already exists')
+      );
+
+    render(<EventFormModal onSubmit={onSubmit} onClose={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/event code/i), 'CONF-1');
+    await user.type(screen.getByLabelText(/event name/i), 'Dev Summit');
+    await user.type(screen.getByLabelText(/venue/i), 'Grand Hall');
+    await user.type(screen.getByLabelText(/date & time/i), '2027-06-15T18:30');
+    await user.type(screen.getByLabelText(/ticket price/i), '50');
+    await user.type(screen.getByLabelText(/seats available/i), '20');
+    await user.click(screen.getByRole('button', { name: /create event/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Event with code "CONF-1" already exists'
+    );
   });
 });
