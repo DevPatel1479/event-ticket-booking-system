@@ -14,6 +14,7 @@ export interface MyBookingsPageProps {
 export function MyBookingsPage({ bookingsApi }: MyBookingsPageProps) {
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -35,6 +36,18 @@ export function MyBookingsPage({ bookingsApi }: MyBookingsPageProps) {
       mounted = false;
     };
   }, [bookingsApi]);
+
+  const handleCancel = async (booking: BookingItem) => {
+    setCancellingId(booking.id);
+    try {
+      const updated = await bookingsApi.cancelBooking(booking.id);
+      setBookings((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item))
+      );
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   return (
     <section className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
@@ -67,7 +80,8 @@ export function MyBookingsPage({ bookingsApi }: MyBookingsPageProps) {
             <BookingCard
               key={booking.id}
               booking={booking}
-              onCancel={() => undefined}
+              onCancel={handleCancel}
+              cancelling={cancellingId === booking.id}
             />
           ))}
         </div>
