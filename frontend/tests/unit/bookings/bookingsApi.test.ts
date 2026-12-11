@@ -34,4 +34,20 @@ describe('bookingsApi', () => {
     expect(httpClient.get).toHaveBeenCalledWith('/bookings/me');
     expect(result).toEqual(mockList);
   });
+
+  it('posts cancellation request to /bookings/:id/cancel', async () => {
+    const cancelled = { id: 'b1', status: 'CANCELLED' };
+    const httpClient = {
+      get: vi.fn(),
+      post: vi.fn().mockResolvedValue(cancelled),
+      put: vi.fn(),
+      delete: vi.fn(),
+    } satisfies HttpClient;
+
+    const bookingsApi = createBookingsApi(httpClient);
+    const result = await bookingsApi.cancelBooking('b1');
+
+    expect(httpClient.post).toHaveBeenCalledWith('/bookings/b1/cancel');
+    expect(result).toEqual(cancelled);
+  });
 });
