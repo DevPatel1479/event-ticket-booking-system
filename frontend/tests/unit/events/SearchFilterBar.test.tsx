@@ -28,4 +28,20 @@ describe('SearchFilterBar', () => {
       })
     );
   });
+
+  it('clears all filter fields and triggers onReset when Clear is clicked', async () => {
+    const user = userEvent.setup();
+    const onReset = vi.fn();
+
+    render(<SearchFilterBar onSearch={vi.fn()} onReset={onReset} />);
+
+    const nameInput = screen.getByLabelText(/event name/i);
+    await user.type(nameInput, 'Summit');
+    expect(nameInput).toHaveValue('Summit');
+
+    await user.click(screen.getByRole('button', { name: /clear/i }));
+
+    expect(nameInput).toHaveValue('');
+    expect(onReset).toHaveBeenCalledTimes(1);
+  });
 });
