@@ -1,0 +1,228 @@
+import { FormEvent, useState } from 'react';
+import { CalendarPlus, X } from 'lucide-react';
+import { CreateEventPayload } from '../../domain/types/event';
+
+export interface EventFormModalProps {
+  onSubmit: (payload: CreateEventPayload) => Promise<void>;
+  onClose: () => void;
+}
+
+const INPUT_CLASS =
+  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
+
+/**
+ * Responsive modal form for Admin event creation.
+ */
+export function EventFormModal({ onSubmit, onClose }: EventFormModalProps) {
+  const [eventCode, setEventCode] = useState('');
+  const [name, setName] = useState('');
+  const [venue, setVenue] = useState('');
+  const [category, setCategory] = useState('concert');
+  const [dateTime, setDateTime] = useState('');
+  const [ticketPrice, setTicketPrice] = useState('');
+  const [seatsAvailable, setSeatsAvailable] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        eventCode: eventCode.trim().toUpperCase(),
+        name: name.trim(),
+        venue: venue.trim(),
+        category,
+        dateTime: new Date(dateTime).toISOString(),
+        ticketPrice: Number(ticketPrice),
+        seatsAvailable: Number(seatsAvailable),
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="event-form-title"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-xs"
+    >
+      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+        <div className="mb-4 flex items-center justify-between">
+          <h2
+            id="event-form-title"
+            className="flex items-center gap-2 text-xl font-bold text-slate-900 dark:text-white"
+          >
+            <CalendarPlus className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+            New Event
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close event dialog"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="event-code"
+                className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
+                Event Code
+              </label>
+              <input
+                id="event-code"
+                type="text"
+                required
+                value={eventCode}
+                onChange={(e) => setEventCode(e.target.value)}
+                placeholder="CONF-2027-01"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="event-category"
+                className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
+                Category
+              </label>
+              <select
+                id="event-category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className={INPUT_CLASS}
+              >
+                <option value="concert">Concert</option>
+                <option value="conference">Conference</option>
+                <option value="sports">Sports</option>
+                <option value="theatre">Theatre</option>
+                <option value="comedy">Comedy</option>
+                <option value="workshop">Workshop</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="event-name"
+              className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300"
+            >
+              Event Name
+            </label>
+            <input
+              id="event-name"
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Annual Tech Summit"
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="event-venue"
+                className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
+                Venue
+              </label>
+              <input
+                id="event-venue"
+                type="text"
+                required
+                value={venue}
+                onChange={(e) => setVenue(e.target.value)}
+                placeholder="Metro Arena"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="event-datetime"
+                className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
+                Date &amp; Time
+              </label>
+              <input
+                id="event-datetime"
+                type="datetime-local"
+                required
+                value={dateTime}
+                onChange={(e) => setDateTime(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="event-price"
+                className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
+                Ticket Price ($)
+              </label>
+              <input
+                id="event-price"
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                value={ticketPrice}
+                onChange={(e) => setTicketPrice(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="event-seats"
+                className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
+                Seats Available
+              </label>
+              <input
+                id="event-seats"
+                type="number"
+                min="0"
+                step="1"
+                required
+                value={seatsAvailable}
+                onChange={(e) => setSeatsAvailable(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
+            >
+              {submitting ? 'Saving...' : 'Create Event'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
