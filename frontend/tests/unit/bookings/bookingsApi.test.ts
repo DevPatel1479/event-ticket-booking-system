@@ -18,4 +18,20 @@ describe('bookingsApi', () => {
     expect(httpClient.post).toHaveBeenCalledWith('/events/e1/book', { tickets: 2 });
     expect(result).toEqual(mockBooking);
   });
+
+  it('fetches current user bookings from /bookings/me', async () => {
+    const mockList = [{ id: 'b1', status: 'CONFIRMED' }];
+    const httpClient = {
+      get: vi.fn().mockResolvedValue(mockList),
+      post: vi.fn(),
+      put: vi.fn(),
+      delete: vi.fn(),
+    } satisfies HttpClient;
+
+    const bookingsApi = createBookingsApi(httpClient);
+    const result = await bookingsApi.getMyBookings();
+
+    expect(httpClient.get).toHaveBeenCalledWith('/bookings/me');
+    expect(result).toEqual(mockList);
+  });
 });
