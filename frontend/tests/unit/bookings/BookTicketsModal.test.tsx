@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { BookingItem } from '../../../src/domain/types/booking';
 import { EventItem } from '../../../src/domain/types/event';
 import { BookingsApi } from '../../../src/infrastructure/api/bookingsApi';
+import { ApiError } from '../../../src/infrastructure/api/httpClient';
 import { BookTicketsModal } from '../../../src/presentation/components/BookTicketsModal';
 
 const sampleEvent: EventItem = {
@@ -88,5 +89,33 @@ describe('BookTicketsModal', () => {
       /between 1 and 10/i
     );
     expect(bookingsApi.bookTickets).not.toHaveBeenCalled();
+  });
+
+  it('displays API conflict error alert when booking request rejects', async () => {
+    const user = userEvent.setup();
+    const bookingsApi: BookingsApi = {
+      bookTickets: vi
+        .fn()
+        .mockRejectedValue(
+          new ApiError(409, 'CONFLICT', 'Only 2 seat(s) available')
+        ),
+      getMyBookings: vi.fn(),
+      cancelBooking: vi.fn(),
+    };
+
+    render(
+      <BookTicketsModal
+        event={sampleEvent}
+        bookingsApi={bookingsApi}
+        onBooked={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /confirm booking/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Only 2 seat(s) available'
+    );
   });
 });
