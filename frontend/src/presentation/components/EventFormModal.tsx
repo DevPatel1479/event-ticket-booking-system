@@ -1,8 +1,9 @@
 import { FormEvent, useState } from 'react';
 import { CalendarPlus, X } from 'lucide-react';
-import { CreateEventPayload } from '../../domain/types/event';
+import { CreateEventPayload, EventItem } from '../../domain/types/event';
 
 export interface EventFormModalProps {
+  initialEvent?: EventItem | null;
   onSubmit: (payload: CreateEventPayload) => Promise<void>;
   onClose: () => void;
 }
@@ -10,17 +11,43 @@ export interface EventFormModalProps {
 const INPUT_CLASS =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
 
+function toLocalDatetimeInput(isoValue?: string): string {
+  if (!isoValue) {
+    return '';
+  }
+  const date = new Date(isoValue);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
+    date.getDate()
+  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 /**
- * Responsive modal form for Admin event creation.
+ * Responsive modal form for Admin event creation and editing.
  */
-export function EventFormModal({ onSubmit, onClose }: EventFormModalProps) {
-  const [eventCode, setEventCode] = useState('');
-  const [name, setName] = useState('');
-  const [venue, setVenue] = useState('');
-  const [category, setCategory] = useState('concert');
-  const [dateTime, setDateTime] = useState('');
-  const [ticketPrice, setTicketPrice] = useState('');
-  const [seatsAvailable, setSeatsAvailable] = useState('');
+export function EventFormModal({
+  initialEvent,
+  onSubmit,
+  onClose,
+}: EventFormModalProps) {
+  const isEditing = Boolean(initialEvent);
+
+  const [eventCode, setEventCode] = useState(initialEvent?.eventCode || '');
+  const [name, setName] = useState(initialEvent?.name || '');
+  const [venue, setVenue] = useState(initialEvent?.venue || '');
+  const [category, setCategory] = useState(initialEvent?.category || 'concert');
+  const [dateTime, setDateTime] = useState(
+    toLocalDatetimeInput(initialEvent?.dateTime)
+  );
+  const [ticketPrice, setTicketPrice] = useState(
+    initialEvent ? String(initialEvent.ticketPrice) : ''
+  );
+  const [seatsAvailable, setSeatsAvailable] = useState(
+    initialEvent ? String(initialEvent.seatsAvailable) : ''
+  );
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -55,7 +82,7 @@ export function EventFormModal({ onSubmit, onClose }: EventFormModalProps) {
             className="flex items-center gap-2 text-xl font-bold text-slate-900 dark:text-white"
           >
             <CalendarPlus className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-            New Event
+            {isEditing ? 'Edit Event' : 'New Event'}
           </h2>
           <button
             type="button"
@@ -218,7 +245,11 @@ export function EventFormModal({ onSubmit, onClose }: EventFormModalProps) {
               disabled={submitting}
               className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
             >
-              {submitting ? 'Saving...' : 'Create Event'}
+              {submitting
+                ? 'Saving...'
+                : isEditing
+                  ? 'Save Changes'
+                  : 'Create Event'}
             </button>
           </div>
         </form>
