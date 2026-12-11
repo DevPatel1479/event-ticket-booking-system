@@ -44,4 +44,18 @@ describe('BookingCard', () => {
     await user.click(cancelBtn);
     expect(onCancel).toHaveBeenCalledWith(sampleBooking);
   });
+
+  it('hides Cancel Booking button when booking status is CANCELLED', () => {
+    render(
+      <BookingCard
+        booking={{ ...sampleBooking, status: 'CANCELLED' }}
+        onCancel={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('CANCELLED')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /cancel booking/i })
+    ).not.toBeInTheDocument();
+  });
 });
