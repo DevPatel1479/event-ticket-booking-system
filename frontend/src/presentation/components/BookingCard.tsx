@@ -77,15 +77,17 @@ export function BookingCard({
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={cancelling}
-          onClick={() => onCancel(booking)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-60 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
-        >
-          <XCircle className="h-4 w-4" />
-          {cancelling ? 'Cancelling...' : 'Cancel Booking'}
-        </button>
+        {booking.status === 'CONFIRMED' && (
+          <button
+            type="button"
+            disabled={cancelling}
+            onClick={() => onCancel(booking)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-60 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
+          >
+            <XCircle className="h-4 w-4" />
+            {cancelling ? 'Cancelling...' : 'Cancel Booking'}
+          </button>
+        )}
       </div>
     </article>
   );
