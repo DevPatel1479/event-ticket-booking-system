@@ -76,4 +76,14 @@ describe('EventsPage', () => {
     ).toBeInTheDocument();
     expect(eventsApi.listUpcoming).toHaveBeenCalledTimes(2);
   });
+
+  it('displays error banner when loading events fails', async () => {
+    const eventsApi = createStubEventsApi({
+      listUpcoming: vi.fn().mockRejectedValue(new Error('Network error')),
+    });
+
+    render(<EventsPage eventsApi={eventsApi} onBookEvent={vi.fn()} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network error');
+  });
 });
