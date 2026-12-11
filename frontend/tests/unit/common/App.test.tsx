@@ -1,6 +1,26 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  AUTH_TOKEN_KEY,
+  AUTH_USER_KEY,
+} from '../../../src/application/context/AuthContext';
+import { BookingItem } from '../../../src/domain/types/booking';
+import { EventItem } from '../../../src/domain/types/event';
 import App, { AppServices } from '../../../src/App';
+
+const sampleEvent: EventItem = {
+  id: 'e1',
+  eventCode: 'CONC-2027-01',
+  name: 'Midnight Electric Live',
+  venue: 'Starlight Arena',
+  category: 'concert',
+  dateTime: '2027-04-18T19:30:00.000Z',
+  ticketPrice: 80,
+  seatsAvailable: 150,
+  createdAt: '',
+  updatedAt: '',
+};
 
 function createStubServices(
   overrides: Partial<AppServices> = {}
@@ -42,5 +62,68 @@ describe('App', () => {
     expect(
       screen.getByRole('button', { name: /switch to dark mode/i })
     ).toBeInTheDocument();
+  });
+
+  it('opens BookTicketsModal from EventsPage, submits booking, and refreshes available seats', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(AUTH_TOKEN_KEY, 'jwt-user');
+    window.localStorage.setItem(
+      AUTH_USER_KEY,
+      JSON.stringify({
+        id: 'u1',
+        name: 'Regular User',
+        email: 'user@eventhub.local',
+        role: 'USER',
+      })
+    );
+
+    const updatedEvent: EventItem = {
+      ...sampleEvent,
+      seatsAvailable: 147,
+    };
+    const listUpcoming = vi
+      .fn()
+      .mockResolvedValueOnce([sampleEvent])
+      .mockResolvedValueOnce([updatedEvent]);
+    const booking: BookingItem = {
+      id: 'b1',
+      userId: 'u1',
+      eventId: 'e1',
+      tickets: 3,
+      totalPrice: 240,
+      status: 'CONFIRMED',
+      createdAt: '2026-04-01T10:00:00.000Z',
+      event: updatedEvent,
+    };
+
+    const services = createStubServices({
+      eventsApi: {
+        ...createStubServices().eventsApi,
+        listUpcoming,
+      },
+      bookingsApi: {
+        ...createStubServices().bookingsApi,
+        bookTickets: vi.fn().mockResolvedValue(booking),
+      },
+    });
+
+    render(<App services={services} initialEntries={['/events']} />);
+
+    expect(await screen.findByText(/150 seats left/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^book$/i }));
+    const dialog = screen.getByRole('dialog');
+    const ticketsInput = within(dialog).getByLabelText(/number of tickets/i);
+    await user.clear(ticketsInput);
+    await user.type(ticketsInput, '3');
+    await user.click(
+      within(dialog).getByRole('button', { name: /confirm booking/i })
+    );
+
+    await waitFor(() => {
+      expect(services.bookingsApi.bookTickets).toHaveBeenCalledWith('e1', 3);
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByText(/147 seats left/i)).toBeInTheDocument();
   });
 });
