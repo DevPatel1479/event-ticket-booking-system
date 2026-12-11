@@ -61,4 +61,32 @@ describe('BookTicketsModal', () => {
     });
     expect(onBooked).toHaveBeenCalledWith(createdBooking);
   });
+
+  it('shows validation alert when ticket count exceeds available seats', async () => {
+    const user = userEvent.setup();
+    const bookingsApi: BookingsApi = {
+      bookTickets: vi.fn(),
+      getMyBookings: vi.fn(),
+      cancelBooking: vi.fn(),
+    };
+
+    render(
+      <BookTicketsModal
+        event={sampleEvent}
+        bookingsApi={bookingsApi}
+        onBooked={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    const input = screen.getByLabelText(/number of tickets/i);
+    await user.clear(input);
+    await user.type(input, '15');
+    await user.click(screen.getByRole('button', { name: /confirm booking/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /between 1 and 10/i
+    );
+    expect(bookingsApi.bookTickets).not.toHaveBeenCalled();
+  });
 });
