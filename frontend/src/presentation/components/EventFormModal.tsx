@@ -30,6 +30,40 @@ function toLocalDatetimeInput(isoValue?: string): string {
   )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function validateEventFields(fields: {
+  eventCode: string;
+  name: string;
+  venue: string;
+  dateTime: string;
+  ticketPrice: string;
+  seatsAvailable: string;
+}): string | null {
+  if (!fields.eventCode.trim() || !fields.name.trim() || !fields.venue.trim()) {
+    return 'Event code, name, and venue are required';
+  }
+  const parsedDate = new Date(fields.dateTime);
+  if (!fields.dateTime || Number.isNaN(parsedDate.getTime())) {
+    return 'A valid event date and time is required';
+  }
+  const parsedPrice = Number(fields.ticketPrice);
+  if (
+    fields.ticketPrice.trim() === '' ||
+    !Number.isFinite(parsedPrice) ||
+    parsedPrice <= 0
+  ) {
+    return 'Ticket price must be greater than 0';
+  }
+  const parsedSeats = Number(fields.seatsAvailable);
+  if (
+    fields.seatsAvailable.trim() === '' ||
+    !Number.isInteger(parsedSeats) ||
+    parsedSeats < 1
+  ) {
+    return 'Seats available must be a whole number of at least 1';
+  }
+  return null;
+}
+
 /**
  * Responsive modal form for Admin event creation and editing.
  */
@@ -59,6 +93,20 @@ export function EventFormModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    const validationError = validateEventFields({
+      eventCode,
+      name,
+      venue,
+      dateTime,
+      ticketPrice,
+      seatsAvailable,
+    });
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
     setSubmitting(true);
     try {
       await onSubmit({
@@ -90,7 +138,7 @@ export function EventFormModal({
       closeLabel="Close event dialog"
       onClose={onClose}
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {error && <AlertBanner message={error} />}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -183,7 +231,7 @@ export function EventFormModal({
             <input
               id="event-price"
               type="number"
-              min="0"
+              min="0.01"
               step="0.01"
               required
               value={ticketPrice}
@@ -199,7 +247,7 @@ export function EventFormModal({
             <input
               id="event-seats"
               type="number"
-              min="0"
+              min="1"
               step="1"
               required
               value={seatsAvailable}
