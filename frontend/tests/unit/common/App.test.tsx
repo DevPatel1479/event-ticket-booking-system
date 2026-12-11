@@ -126,4 +126,55 @@ describe('App', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(await screen.findByText(/147 seats left/i)).toBeInTheDocument();
   });
+
+  it('displays confirmation notice after completing a booking', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(AUTH_TOKEN_KEY, 'jwt-user');
+    window.localStorage.setItem(
+      AUTH_USER_KEY,
+      JSON.stringify({
+        id: 'u1',
+        name: 'Regular User',
+        email: 'user@eventhub.local',
+        role: 'USER',
+      })
+    );
+
+    const booking: BookingItem = {
+      id: 'b2',
+      userId: 'u1',
+      eventId: 'e1',
+      tickets: 2,
+      totalPrice: 160,
+      status: 'CONFIRMED',
+      bookedAt: '2026-04-01T10:00:00.000Z',
+      event: {
+        ...sampleEvent,
+        seatsAvailable: 148,
+      },
+    };
+
+    const services = createStubServices({
+      eventsApi: {
+        ...createStubServices().eventsApi,
+        listUpcoming: vi.fn().mockResolvedValue([sampleEvent]),
+      },
+      bookingsApi: {
+        ...createStubServices().bookingsApi,
+        bookTickets: vi.fn().mockResolvedValue(booking),
+      },
+    });
+
+    render(<App services={services} initialEntries={['/events']} />);
+
+    await user.click(await screen.findByRole('button', { name: /^book$/i }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', { name: /confirm booking/i })
+    );
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      /booking confirmed/i
+    );
+  });
 });
