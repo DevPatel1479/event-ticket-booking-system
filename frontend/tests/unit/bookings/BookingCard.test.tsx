@@ -58,4 +58,20 @@ describe('BookingCard', () => {
       screen.queryByRole('button', { name: /cancel booking/i })
     ).not.toBeInTheDocument();
   });
+
+  it('hides Cancel Booking button when event has already started', () => {
+    render(
+      <BookingCard
+        booking={{
+          ...sampleBooking,
+          event: { ...sampleBooking.event, dateTime: '2020-01-01T10:00:00.000Z' },
+        }}
+        onCancel={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /cancel booking/i })
+    ).not.toBeInTheDocument();
+  });
 });
