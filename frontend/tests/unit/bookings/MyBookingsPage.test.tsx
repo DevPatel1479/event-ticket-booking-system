@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { BookingItem } from '../../../src/domain/types/booking';
 import { BookingsApi } from '../../../src/infrastructure/api/bookingsApi';
@@ -49,5 +50,29 @@ describe('MyBookingsPage', () => {
       await screen.findByText('Midnight Electric Live')
     ).toBeInTheDocument();
     expect(bookingsApi.getMyBookings).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels a booking and updates its card status to CANCELLED', async () => {
+    const user = userEvent.setup();
+    const cancelledBooking: BookingItem = {
+      ...sampleBookings[0],
+      status: 'CANCELLED',
+    };
+    const bookingsApi = createStubBookingsApi({
+      cancelBooking: vi.fn().mockResolvedValue(cancelledBooking),
+    });
+
+    render(<MyBookingsPage bookingsApi={bookingsApi} />);
+
+    const cancelBtn = await screen.findByRole('button', {
+      name: /cancel booking/i,
+    });
+    await user.click(cancelBtn);
+
+    expect(bookingsApi.cancelBooking).toHaveBeenCalledWith('b1');
+    expect(await screen.findByText('CANCELLED')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /cancel booking/i })
+    ).not.toBeInTheDocument();
   });
 });
