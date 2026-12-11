@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../../../src/application/context/AuthContext';
 import { AuthApi } from '../../../src/infrastructure/api/authApi';
+import { ApiError } from '../../../src/infrastructure/api/httpClient';
 import { RegisterPage } from '../../../src/presentation/pages/RegisterPage';
 
 function renderRegisterPage(authApi: AuthApi) {
@@ -54,5 +55,34 @@ describe('RegisterPage', () => {
       email: 'jane@example.com',
       password: 'Password123!',
     });
+  });
+
+  it('shows validation alert for short password and API conflict errors', async () => {
+    const user = userEvent.setup();
+    const authApi: AuthApi = {
+      login: vi.fn(),
+      register: vi
+        .fn()
+        .mockRejectedValue(
+          new ApiError(409, 'CONFLICT', 'Email is already registered')
+        ),
+    };
+
+    renderRegisterPage(authApi);
+
+    await user.type(screen.getByLabelText(/full name/i), 'Jane Doe');
+    await user.type(screen.getByLabelText(/email/i), 'jane@example.com');
+    await user.type(screen.getByLabelText(/password/i), 'short');
+    await user.click(screen.getByRole('button', { name: /create account/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/at least 8/i);
+    expect(authApi.register).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText(/password/i), '12345');
+    await user.click(screen.getByRole('button', { name: /create account/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Email is already registered'
+    );
   });
 });
