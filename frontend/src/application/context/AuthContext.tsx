@@ -6,7 +6,12 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { AuthResponse, AuthUser, LoginPayload } from '../../domain/types/auth';
+import {
+  AuthResponse,
+  AuthUser,
+  LoginPayload,
+  RegisterPayload,
+} from '../../domain/types/auth';
 import { AuthApi } from '../../infrastructure/api/authApi';
 
 export const AUTH_TOKEN_KEY = 'eventhub_token';
@@ -23,6 +28,7 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   isAdmin: boolean;
   login: (payload: LoginPayload) => Promise<void>;
+  register: (payload: RegisterPayload) => Promise<void>;
   logout: () => void;
 }
 
@@ -67,8 +73,14 @@ export function AuthProvider({
 
   const login = useCallback(
     async (payload: LoginPayload) => {
-      const response = await authApi.login(payload);
-      persistSession(response);
+      persistSession(await authApi.login(payload));
+    },
+    [authApi, persistSession]
+  );
+
+  const register = useCallback(
+    async (payload: RegisterPayload) => {
+      persistSession(await authApi.register(payload));
     },
     [authApi, persistSession]
   );
@@ -86,9 +98,10 @@ export function AuthProvider({
       isAuthenticated: Boolean(session.token && session.user),
       isAdmin: session.user?.role === 'ADMIN',
       login,
+      register,
       logout,
     }),
-    [session, login, logout]
+    [session, login, register, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
