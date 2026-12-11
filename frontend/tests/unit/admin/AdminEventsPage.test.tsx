@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { EventItem } from '../../../src/domain/types/event';
@@ -98,5 +98,34 @@ describe('AdminEventsPage', () => {
     expect(
       await screen.findByText('Midnight Electric Deluxe')
     ).toBeInTheDocument();
+  });
+
+  it('adds seats to an event via AddSeatsModal and updates seat count', async () => {
+    const user = userEvent.setup();
+    const updatedEvent: EventItem = {
+      ...existingEvent,
+      seatsAvailable: 200,
+    };
+    const eventsApi = createStubEventsApi({
+      addSeats: vi.fn().mockResolvedValue(updatedEvent),
+    });
+
+    render(<AdminEventsPage eventsApi={eventsApi} />);
+
+    expect(
+      await screen.findByText('Midnight Electric Live')
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /add seats/i }));
+    const dialog = screen.getByRole('dialog');
+    const seatsInput = within(dialog).getByLabelText(/seats to add/i);
+    await user.clear(seatsInput);
+    await user.type(seatsInput, '50');
+    await user.click(within(dialog).getByRole('button', { name: /add seats/i }));
+
+    await waitFor(() => {
+      expect(eventsApi.addSeats).toHaveBeenCalledWith('e1', 50);
+    });
+    expect(await screen.findByText('200')).toBeInTheDocument();
   });
 });
