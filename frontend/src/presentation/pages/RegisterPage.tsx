@@ -13,14 +13,30 @@ export function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setError(null);
+
+    if (!name.trim()) {
+      setError('Full name is required');
+      return;
+    }
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters');
+      return;
+    }
+
     setSubmitting(true);
     try {
       await register({ name: name.trim(), email: email.trim(), password });
       navigate('/events');
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to create account'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -39,6 +55,14 @@ export function RegisterPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
+            <div
+              role="alert"
+              className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300"
+            >
+              {error}
+            </div>
+          )}
           <div>
             <label
               htmlFor="register-name"
