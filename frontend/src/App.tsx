@@ -1,4 +1,4 @@
-import { ReactNode, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 import {
   BrowserRouter,
@@ -12,6 +12,7 @@ import {
   AUTH_TOKEN_KEY,
   AUTH_USER_KEY,
   AuthProvider,
+  useAuth,
 } from './application/context/AuthContext';
 import { ThemeProvider } from './application/context/ThemeContext';
 import { BookingItem } from './domain/types/booking';
@@ -89,17 +90,16 @@ function RouterShell({
   return <BrowserRouter future={futureFlags}>{children}</BrowserRouter>;
 }
 
-/**
- * Root EventHub SPA integrating theme, authentication, navigation, and role-based routes.
- */
-export default function App({ services, initialEntries }: AppProps) {
-  const resolvedServices = useMemo(
-    () => services ?? createDefaultServices(),
-    [services]
-  );
+function AppShell({ services }: { services: AppServices }) {
+  const { user } = useAuth();
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const [eventsRefreshKey, setEventsRefreshKey] = useState(0);
   const [bookingNotice, setBookingNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedEvent(null);
+    setBookingNotice(null);
+  }, [user?.id]);
 
   const handleBooked = (booking: BookingItem) => {
     setSelectedEvent(null);
@@ -112,101 +112,113 @@ export default function App({ services, initialEntries }: AppProps) {
   };
 
   return (
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+      <Navbar />
+      <main className="flex-1">
+        <Routes>
+          <Route path="/" element={<Navigate to="/events" replace />} />
+          <Route
+            path="/login"
+            element={
+              <GuestOnlyRoute>
+                <LoginPage />
+              </GuestOnlyRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <GuestOnlyRoute>
+                <RegisterPage />
+              </GuestOnlyRoute>
+            }
+          />
+          <Route
+            path="/events"
+            element={
+              <ProtectedRoute>
+                <>
+                  {bookingNotice && (
+                    <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+                      <div
+                        role="status"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-200"
+                      >
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="h-4 w-4 shrink-0" />
+                          <span>{bookingNotice}</span>
+                          <Link
+                            to="/bookings"
+                            className="font-semibold underline underline-offset-2 hover:text-emerald-900 dark:hover:text-emerald-100"
+                          >
+                            View My Bookings
+                          </Link>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setBookingNotice(null)}
+                          aria-label="Dismiss notification"
+                          className="rounded p-1 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  <EventsPage
+                    eventsApi={services.eventsApi}
+                    onBookEvent={setSelectedEvent}
+                    refreshKey={eventsRefreshKey}
+                  />
+                </>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bookings"
+            element={
+              <ProtectedRoute>
+                <MyBookingsPage bookingsApi={services.bookingsApi} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute requireAdmin>
+                <AdminEventsPage eventsApi={services.eventsApi} />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/events" replace />} />
+        </Routes>
+      </main>
+      {selectedEvent && (
+        <BookTicketsModal
+          event={selectedEvent}
+          bookingsApi={services.bookingsApi}
+          onBooked={handleBooked}
+          onClose={() => setSelectedEvent(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Root EventHub SPA integrating theme, authentication, navigation, and role-based routes.
+ */
+export default function App({ services, initialEntries }: AppProps) {
+  const resolvedServices = useMemo(
+    () => services ?? createDefaultServices(),
+    [services]
+  );
+
+  return (
     <ThemeProvider>
       <AuthProvider authApi={resolvedServices.authApi}>
         <RouterShell initialEntries={initialEntries}>
-          <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
-            <Navbar />
-            <main>
-              <Routes>
-                <Route path="/" element={<Navigate to="/events" replace />} />
-                <Route
-                  path="/login"
-                  element={
-                    <GuestOnlyRoute>
-                      <LoginPage />
-                    </GuestOnlyRoute>
-                  }
-                />
-                <Route
-                  path="/register"
-                  element={
-                    <GuestOnlyRoute>
-                      <RegisterPage />
-                    </GuestOnlyRoute>
-                  }
-                />
-                <Route
-                  path="/events"
-                  element={
-                    <ProtectedRoute>
-                      <>
-                        {bookingNotice && (
-                          <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-                            <div
-                              role="status"
-                              className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-200"
-                            >
-                              <div className="flex items-center gap-2">
-                                <CheckCircle2 className="h-4 w-4 shrink-0" />
-                                <span>{bookingNotice}</span>
-                                <Link
-                                  to="/bookings"
-                                  className="font-semibold underline underline-offset-2 hover:text-emerald-900 dark:hover:text-emerald-100"
-                                >
-                                  View My Bookings
-                                </Link>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => setBookingNotice(null)}
-                                aria-label="Dismiss notification"
-                                className="rounded p-1 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
-                              >
-                                <X className="h-4 w-4" />
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                        <EventsPage
-                          eventsApi={resolvedServices.eventsApi}
-                          onBookEvent={setSelectedEvent}
-                          refreshKey={eventsRefreshKey}
-                        />
-                      </>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/bookings"
-                  element={
-                    <ProtectedRoute>
-                      <MyBookingsPage
-                        bookingsApi={resolvedServices.bookingsApi}
-                      />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/admin"
-                  element={
-                    <ProtectedRoute requireAdmin>
-                      <AdminEventsPage eventsApi={resolvedServices.eventsApi} />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route path="*" element={<Navigate to="/events" replace />} />
-              </Routes>
-            </main>
-            {selectedEvent && (
-              <BookTicketsModal
-                event={selectedEvent}
-                bookingsApi={resolvedServices.bookingsApi}
-                onBooked={handleBooked}
-                onClose={() => setSelectedEvent(null)}
-              />
-            )}
-          </div>
+          <AppShell services={resolvedServices} />
         </RouterShell>
       </AuthProvider>
     </ThemeProvider>
