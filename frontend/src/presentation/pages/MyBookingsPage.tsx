@@ -64,7 +64,7 @@ export function MyBookingsPage({ bookingsApi }: MyBookingsPageProps) {
   };
 
   return (
-    <section className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+    <section className="animate-page-enter mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
           <Ticket className="h-7 w-7 text-indigo-600 dark:text-indigo-400" />
@@ -78,7 +78,7 @@ export function MyBookingsPage({ bookingsApi }: MyBookingsPageProps) {
       {error && <AlertBanner message={error} />}
 
       {loading ? (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {[1, 2].map((slot) => (
             <div
               key={slot}
@@ -91,7 +91,7 @@ export function MyBookingsPage({ bookingsApi }: MyBookingsPageProps) {
           You have not booked any events yet.
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {bookings.map((booking) => (
             <BookingCard
               key={booking.id}
