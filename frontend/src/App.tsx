@@ -1,6 +1,8 @@
 import { ReactNode, useMemo, useState } from 'react';
+import { CheckCircle2, X } from 'lucide-react';
 import {
   BrowserRouter,
+  Link,
   MemoryRouter,
   Navigate,
   Route,
@@ -12,6 +14,7 @@ import {
   AuthProvider,
 } from './application/context/AuthContext';
 import { ThemeProvider } from './application/context/ThemeContext';
+import { BookingItem } from './domain/types/booking';
 import { AuthApi, createAuthApi } from './infrastructure/api/authApi';
 import {
   BookingsApi,
@@ -96,10 +99,16 @@ export default function App({ services, initialEntries }: AppProps) {
   );
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const [eventsRefreshKey, setEventsRefreshKey] = useState(0);
+  const [bookingNotice, setBookingNotice] = useState<string | null>(null);
 
-  const handleBooked = () => {
+  const handleBooked = (booking: BookingItem) => {
     setSelectedEvent(null);
     setEventsRefreshKey((prev) => prev + 1);
+    setBookingNotice(
+      `Booking confirmed: ${booking.tickets} ticket${
+        booking.tickets === 1 ? '' : 's'
+      } for ${booking.event.name} ($${booking.totalPrice.toFixed(2)}).`
+    );
   };
 
   return (
@@ -131,11 +140,40 @@ export default function App({ services, initialEntries }: AppProps) {
                   path="/events"
                   element={
                     <ProtectedRoute>
-                      <EventsPage
-                        eventsApi={resolvedServices.eventsApi}
-                        onBookEvent={setSelectedEvent}
-                        refreshKey={eventsRefreshKey}
-                      />
+                      <>
+                        {bookingNotice && (
+                          <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+                            <div
+                              role="status"
+                              className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-200"
+                            >
+                              <div className="flex items-center gap-2">
+                                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                                <span>{bookingNotice}</span>
+                                <Link
+                                  to="/bookings"
+                                  className="font-semibold underline underline-offset-2 hover:text-emerald-900 dark:hover:text-emerald-100"
+                                >
+                                  View My Bookings
+                                </Link>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setBookingNotice(null)}
+                                aria-label="Dismiss notification"
+                                className="rounded p-1 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                        <EventsPage
+                          eventsApi={resolvedServices.eventsApi}
+                          onBookEvent={setSelectedEvent}
+                          refreshKey={eventsRefreshKey}
+                        />
+                      </>
                     </ProtectedRoute>
                   }
                 />
