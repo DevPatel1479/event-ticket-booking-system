@@ -43,4 +43,17 @@ describe('EventCard', () => {
 
     expect(screen.getByRole('button', { name: /sold out/i })).toBeDisabled();
   });
+
+  it('disables Book button with Event Started label when dateTime has passed', () => {
+    render(
+      <EventCard
+        event={{ ...baseEvent, dateTime: '2020-01-01T10:00:00.000Z' }}
+        onBook={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole('button', { name: /event started/i })
+    ).toBeDisabled();
+  });
 });
