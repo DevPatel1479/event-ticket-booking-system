@@ -113,6 +113,78 @@ async function seed() {
       seatsAvailable: 40,
     },
     {
+      eventCode: 'CONC-2027-08',
+      name: 'Symphony Under the Stars',
+      venue: 'Starlight Arena',
+      category: 'concert',
+      dateTime: new Date('2027-03-27T20:00:00.000Z'),
+      ticketPrice: 110.0,
+      seatsAvailable: 1,
+    },
+    {
+      eventCode: 'SPRT-2027-09',
+      name: 'Premier League Basketball Derby',
+      venue: 'Apex Cricket Stadium',
+      category: 'sports',
+      dateTime: new Date('2027-04-29T18:30:00.000Z'),
+      ticketPrice: 65.0,
+      seatsAvailable: 0,
+    },
+    {
+      eventCode: 'CONF-2027-10',
+      name: 'Full-Stack React & Vite Conf',
+      venue: 'Metro Convention Center',
+      category: 'conference',
+      dateTime: new Date('2027-06-24T09:30:00.000Z'),
+      ticketPrice: 189.0,
+      seatsAvailable: 120,
+    },
+    {
+      eventCode: 'THTR-2027-11',
+      name: 'Hamlet: Modern Stage Edition',
+      venue: 'Grand Opera House',
+      category: 'theatre',
+      dateTime: new Date('2027-07-21T19:00:00.000Z'),
+      ticketPrice: 75.0,
+      seatsAvailable: 55,
+    },
+    {
+      eventCode: 'CMDY-2027-12',
+      name: 'Improv Collective Live',
+      venue: 'Laugh Factory Downtown',
+      category: 'comedy',
+      dateTime: new Date('2027-08-28T21:00:00.000Z'),
+      ticketPrice: 29.0,
+      seatsAvailable: 45,
+    },
+    {
+      eventCode: 'WKSP-2027-13',
+      name: 'PostgreSQL Performance & Prisma Bootcamp',
+      venue: 'Innovation Hub Room A',
+      category: 'workshop',
+      dateTime: new Date('2027-09-18T11:00:00.000Z'),
+      ticketPrice: 49.0,
+      seatsAvailable: 25,
+    },
+    {
+      eventCode: 'CONF-2027-14',
+      name: 'Cybersecurity & Cloud Architecture Day',
+      venue: 'Harbor Tech Pavilion',
+      category: 'conference',
+      dateTime: new Date('2027-11-11T09:00:00.000Z'),
+      ticketPrice: 249.0,
+      seatsAvailable: 90,
+    },
+    {
+      eventCode: 'SPRT-2027-15',
+      name: 'City Marathon VIP Fan Zone',
+      venue: 'Riverside Amphitheater',
+      category: 'sports',
+      dateTime: new Date('2027-12-04T07:30:00.000Z'),
+      ticketPrice: 15.0,
+      seatsAvailable: 180,
+    },
+    {
       eventCode: 'PAST-2025-01',
       name: 'Retro Vinyl Night',
       venue: 'Old Town Hall',
@@ -120,6 +192,15 @@ async function seed() {
       dateTime: new Date('2025-11-15T18:00:00.000Z'),
       ticketPrice: 45.0,
       seatsAvailable: 60,
+    },
+    {
+      eventCode: 'PAST-2026-02',
+      name: 'Winter Developer Meetup',
+      venue: 'Innovation Hub Room A',
+      category: 'workshop',
+      dateTime: new Date('2026-01-10T17:00:00.000Z'),
+      ticketPrice: 19.0,
+      seatsAvailable: 30,
     },
   ];
 
@@ -131,43 +212,51 @@ async function seed() {
     });
   }
 
-  const existingBookings = await prisma.booking.count({
-    where: { userId: demoUser.id },
-  });
+  const demoUserBookings = [
+    { eventCode: 'CONC-2027-01', tickets: 2, status: 'CONFIRMED' as const },
+    { eventCode: 'SPRT-2027-03', tickets: 1, status: 'CANCELLED' as const },
+    { eventCode: 'PAST-2025-01', tickets: 1, status: 'CONFIRMED' as const },
+    { eventCode: 'WKSP-2027-07', tickets: 2, status: 'CONFIRMED' as const },
+  ];
 
-  if (existingBookings === 0) {
-    const concertEvent = await prisma.event.findUnique({
-      where: { eventCode: 'CONC-2027-01' },
+  for (const spec of demoUserBookings) {
+    const targetEvent = await prisma.event.findUnique({
+      where: { eventCode: spec.eventCode },
     });
-    const sportsEvent = await prisma.event.findUnique({
-      where: { eventCode: 'SPRT-2027-03' },
-    });
+    if (!targetEvent) {
+      continue;
+    }
 
-    if (concertEvent && concertEvent.seatsAvailable >= 2) {
+    const alreadySeeded = await prisma.booking.count({
+      where: { userId: demoUser.id, eventId: targetEvent.id },
+    });
+    if (alreadySeeded > 0) {
+      continue;
+    }
+
+    if (spec.status === 'CONFIRMED' && targetEvent.seatsAvailable >= spec.tickets) {
       await prisma.$transaction(async (tx) => {
         await tx.event.update({
-          where: { id: concertEvent.id },
-          data: { seatsAvailable: { decrement: 2 } },
+          where: { id: targetEvent.id },
+          data: { seatsAvailable: { decrement: spec.tickets } },
         });
         await tx.booking.create({
           data: {
             userId: demoUser.id,
-            eventId: concertEvent.id,
-            tickets: 2,
-            totalPrice: Number(concertEvent.ticketPrice) * 2,
+            eventId: targetEvent.id,
+            tickets: spec.tickets,
+            totalPrice: Number(targetEvent.ticketPrice) * spec.tickets,
             status: 'CONFIRMED',
           },
         });
       });
-    }
-
-    if (sportsEvent) {
+    } else if (spec.status === 'CANCELLED') {
       await prisma.booking.create({
         data: {
           userId: demoUser.id,
-          eventId: sportsEvent.id,
-          tickets: 1,
-          totalPrice: Number(sportsEvent.ticketPrice),
+          eventId: targetEvent.id,
+          tickets: spec.tickets,
+          totalPrice: Number(targetEvent.ticketPrice) * spec.tickets,
           status: 'CANCELLED',
         },
       });
