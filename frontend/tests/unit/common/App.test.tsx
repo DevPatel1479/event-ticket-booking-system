@@ -177,4 +177,77 @@ describe('App', () => {
       /booking confirmed/i
     );
   });
+
+  it('clears booking confirmation notice when user logs out and another user logs in', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(AUTH_TOKEN_KEY, 'jwt-user');
+    window.localStorage.setItem(
+      AUTH_USER_KEY,
+      JSON.stringify({
+        id: 'u1',
+        name: 'Regular User',
+        email: 'user@eventhub.local',
+        role: 'USER',
+      })
+    );
+
+    const booking: BookingItem = {
+      id: 'b3',
+      userId: 'u1',
+      eventId: 'e1',
+      tickets: 1,
+      totalPrice: 80,
+      status: 'CONFIRMED',
+      bookedAt: '2026-04-01T10:00:00.000Z',
+      event: {
+        ...sampleEvent,
+        seatsAvailable: 149,
+      },
+    };
+
+    const services = createStubServices({
+      authApi: {
+        login: vi.fn().mockResolvedValue({
+          token: 'jwt-admin',
+          user: {
+            id: 'a1',
+            name: 'System Admin',
+            email: 'admin@eventhub.local',
+            role: 'ADMIN',
+          },
+        }),
+        register: vi.fn(),
+      },
+      eventsApi: {
+        ...createStubServices().eventsApi,
+        listUpcoming: vi.fn().mockResolvedValue([sampleEvent]),
+      },
+      bookingsApi: {
+        ...createStubServices().bookingsApi,
+        bookTickets: vi.fn().mockResolvedValue(booking),
+      },
+    });
+
+    render(<App services={services} initialEntries={['/events']} />);
+
+    await user.click(await screen.findByRole('button', { name: /^book$/i }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', { name: /confirm booking/i })
+    );
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      /booking confirmed/i
+    );
+
+    await user.click(screen.getByRole('button', { name: /logout/i }));
+    await user.type(screen.getByLabelText(/email/i), 'admin@eventhub.local');
+    await user.type(screen.getByLabelText(/password/i), 'AdminPassword123!');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    expect(
+      await screen.findByText('Midnight Electric Live')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
 });
