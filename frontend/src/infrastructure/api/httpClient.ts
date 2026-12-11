@@ -56,6 +56,8 @@ async function parseErrorResponse(response: Response): Promise<ApiError> {
  * Creates a fetch-based HTTP client with Bearer JWT injection and structured error handling.
  */
 export function createHttpClient(config: HttpClientConfig): HttpClient {
+  const normalizedBaseUrl = config.baseUrl.replace(/\/+$/, '');
+
   async function request<T>(
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
@@ -70,7 +72,8 @@ export function createHttpClient(config: HttpClientConfig): HttpClient {
       headers.Authorization = `Bearer ${token}`;
     }
 
-    const response = await fetch(`${config.baseUrl}${path}`, {
+    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+    const response = await fetch(`${normalizedBaseUrl}${normalizedPath}`, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
