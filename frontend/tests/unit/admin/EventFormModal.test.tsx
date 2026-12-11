@@ -100,4 +100,37 @@ describe('EventFormModal', () => {
       'Event with code "CONF-1" already exists'
     );
   });
+
+  it('shows validation alert when creating an event with ticket price 0 or seats 0', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+
+    render(<EventFormModal onSubmit={onSubmit} onClose={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/event code/i), 'CONF-2027-00');
+    await user.type(screen.getByLabelText(/event name/i), 'Zero Price Event');
+    await user.type(screen.getByLabelText(/venue/i), 'Grand Hall');
+    await user.type(screen.getByLabelText(/date & time/i), '2027-06-15T18:30');
+    await user.type(screen.getByLabelText(/ticket price/i), '0');
+    await user.type(screen.getByLabelText(/seats available/i), '10');
+    await user.click(screen.getByRole('button', { name: /create event/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /ticket price must be greater than 0/i
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    const priceInput = screen.getByLabelText(/ticket price/i);
+    const seatsInput = screen.getByLabelText(/seats available/i);
+    await user.clear(priceInput);
+    await user.type(priceInput, '25');
+    await user.clear(seatsInput);
+    await user.type(seatsInput, '0');
+    await user.click(screen.getByRole('button', { name: /create event/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /seats available must be a whole number of at least 1/i
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });
