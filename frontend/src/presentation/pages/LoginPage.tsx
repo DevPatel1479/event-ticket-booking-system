@@ -12,14 +12,18 @@ export function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setError(null);
     setSubmitting(true);
     try {
       await login({ email: email.trim(), password });
       navigate('/events');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to sign in');
     } finally {
       setSubmitting(false);
     }
@@ -38,6 +42,14 @@ export function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
+            <div
+              role="alert"
+              className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300"
+            >
+              {error}
+            </div>
+          )}
           <div>
             <label
               htmlFor="login-email"
