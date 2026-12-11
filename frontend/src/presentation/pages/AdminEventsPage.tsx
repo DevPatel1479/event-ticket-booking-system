@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, ShieldCheck } from 'lucide-react';
+import { Pencil, Plus, ShieldCheck } from 'lucide-react';
 import { CreateEventPayload, EventItem } from '../../domain/types/event';
 import { EventsApi } from '../../infrastructure/api/eventsApi';
 import { AlertBanner } from '../components/AlertBanner';
@@ -17,6 +17,7 @@ export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -50,6 +51,17 @@ export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
     const created = await eventsApi.create(payload);
     setEvents((prev) => [...prev, created]);
     setShowCreateModal(false);
+  };
+
+  const handleUpdate = async (payload: CreateEventPayload) => {
+    if (!editingEvent) {
+      return;
+    }
+    const updated = await eventsApi.update(editingEvent.id, payload);
+    setEvents((prev) =>
+      prev.map((item) => (item.id === updated.id ? updated : item))
+    );
+    setEditingEvent(null);
   };
 
   return (
@@ -100,6 +112,7 @@ export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
                 <th className="px-4 py-3">Date &amp; Time</th>
                 <th className="px-4 py-3">Price</th>
                 <th className="px-4 py-3">Seats</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -131,6 +144,16 @@ export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
                   <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-700 dark:text-slate-300">
                     {event.seatsAvailable}
                   </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => setEditingEvent(event)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Edit
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -142,6 +165,14 @@ export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
         <EventFormModal
           onSubmit={handleCreate}
           onClose={() => setShowCreateModal(false)}
+        />
+      )}
+
+      {editingEvent && (
+        <EventFormModal
+          initialEvent={editingEvent}
+          onSubmit={handleUpdate}
+          onClose={() => setEditingEvent(null)}
         />
       )}
     </section>
