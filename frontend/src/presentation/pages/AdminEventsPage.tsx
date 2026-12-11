@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Plus, ShieldCheck } from 'lucide-react';
+import { Pencil, Plus, PlusCircle, ShieldCheck } from 'lucide-react';
 import { CreateEventPayload, EventItem } from '../../domain/types/event';
 import { EventsApi } from '../../infrastructure/api/eventsApi';
+import { AddSeatsModal } from '../components/AddSeatsModal';
 import { AlertBanner } from '../components/AlertBanner';
 import { EventFormModal } from '../components/EventFormModal';
 
@@ -18,6 +19,7 @@ export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
+  const [seatsEvent, setSeatsEvent] = useState<EventItem | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -53,15 +55,28 @@ export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
     setShowCreateModal(false);
   };
 
+  const replaceEventInList = (updated: EventItem) => {
+    setEvents((prev) =>
+      prev.map((item) => (item.id === updated.id ? updated : item))
+    );
+  };
+
   const handleUpdate = async (payload: CreateEventPayload) => {
     if (!editingEvent) {
       return;
     }
     const updated = await eventsApi.update(editingEvent.id, payload);
-    setEvents((prev) =>
-      prev.map((item) => (item.id === updated.id ? updated : item))
-    );
+    replaceEventInList(updated);
     setEditingEvent(null);
+  };
+
+  const handleAddSeats = async (seats: number) => {
+    if (!seatsEvent) {
+      return;
+    }
+    const updated = await eventsApi.addSeats(seatsEvent.id, seats);
+    replaceEventInList(updated);
+    setSeatsEvent(null);
   };
 
   return (
@@ -145,14 +160,24 @@ export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
                     {event.seatsAvailable}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setEditingEvent(event)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                      Edit
-                    </button>
+                    <div className="inline-flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingEvent(event)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSeatsEvent(event)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
+                      >
+                        <PlusCircle className="h-3.5 w-3.5" />
+                        Add Seats
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -173,6 +198,14 @@ export function AdminEventsPage({ eventsApi }: AdminEventsPageProps) {
           initialEvent={editingEvent}
           onSubmit={handleUpdate}
           onClose={() => setEditingEvent(null)}
+        />
+      )}
+
+      {seatsEvent && (
+        <AddSeatsModal
+          event={seatsEvent}
+          onSubmit={handleAddSeats}
+          onClose={() => setSeatsEvent(null)}
         />
       )}
     </section>
