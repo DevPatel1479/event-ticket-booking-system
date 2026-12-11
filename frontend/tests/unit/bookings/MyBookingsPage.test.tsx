@@ -75,4 +75,18 @@ describe('MyBookingsPage', () => {
       screen.queryByRole('button', { name: /cancel booking/i })
     ).not.toBeInTheDocument();
   });
+
+  it('displays error banner when loading bookings fails', async () => {
+    const bookingsApi = createStubBookingsApi({
+      getMyBookings: vi
+        .fn()
+        .mockRejectedValue(new Error('Failed to load bookings')),
+    });
+
+    render(<MyBookingsPage bookingsApi={bookingsApi} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Failed to load bookings'
+    );
+  });
 });
