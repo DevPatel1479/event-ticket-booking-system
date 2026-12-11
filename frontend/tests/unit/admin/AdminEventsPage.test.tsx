@@ -174,4 +174,37 @@ describe('AdminEventsPage', () => {
     );
     expect(screen.getByText('Midnight Electric Live')).toBeInTheDocument();
   });
+
+  it('disables Delete button and shows deleting state while removal is pending', async () => {
+    const user = userEvent.setup();
+    let resolveDelete!: () => void;
+    const remove = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveDelete = resolve;
+        })
+    );
+    const eventsApi = createStubEventsApi({ remove });
+
+    render(<AdminEventsPage eventsApi={eventsApi} />);
+
+    expect(
+      await screen.findByText('Midnight Electric Live')
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^delete$/i }));
+
+    const deletingButton = await screen.findByRole('button', {
+      name: /deleting\.\.\./i,
+    });
+    expect(deletingButton).toBeDisabled();
+
+    resolveDelete();
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText('Midnight Electric Live')
+      ).not.toBeInTheDocument();
+    });
+  });
 });
