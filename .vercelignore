@@ -1,0 +1,14 @@
+node_modules
+backend/node_modules
+frontend/node_modules
+backend/coverage
+frontend/coverage
+backend/tests
+frontend/tests
+docs
+prompts
+reports
+*.pdf
+.env
+backend/.env
+frontend/.env

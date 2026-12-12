@@ -29,10 +29,17 @@ import { createEventRouter } from './routes/eventRoutes';
 export function createApp(): Express {
   const app = express();
 
-  const corsOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
+  const envOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+  const vercelOrigins = [
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : '',
+  ].filter(Boolean);
+  const corsOrigins = Array.from(new Set([...envOrigins, ...vercelOrigins]));
 
   app.use(helmet());
   app.use(
