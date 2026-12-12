@@ -7,36 +7,43 @@ A full-stack **Event Ticket Booking System** built with **Test-Driven Developmen
 
 ---
 
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 18, TypeScript, Vite 6, Tailwind CSS v4, React Router v6, Lucide React, Context API |
+| **Backend** | Node.js, Express, TypeScript (`strict`), Zod validation, `jsonwebtoken` (JWT), `bcryptjs`, Helmet, CORS |
+| **Database & ORM** | PostgreSQL (Neon Serverless), Prisma ORM (`$transaction`, parameterized SQL, migrations & seed) |
+| **Testing & QA** | Vitest, Supertest, React Testing Library, `@testing-library/user-event`, jsdom, `@vitest/coverage-v8` |
+| **Deployment** | Vercel (`@vercel/static-build` SPA + `@vercel/node` serverless API + automated `prisma migrate deploy`) |
+
+---
+
 ## System Architecture
 
-```text
-+-------------------------------------------------------------------------+
-|                    React 18 SPA (frontend/ — Vite + Tailwind v4)        |
-|  Presentation (Pages/Modals) -> Context (Auth/Theme) + Domain Rules     |
-|                  -> API Adapters (httpClient + Bearer JWT)              |
-+------------------------------------+------------------------------------+
-                                     | /api/* (Vite Proxy -> HTTP/JSON)
-                                     v
-+-------------------------------------------------------------------------+
-|               Express REST API (backend/ — TypeScript + Zod)            |
-|  Presentation (Routes -> Auth/RBAC Middleware -> Controllers -> Errors) |
-|                  -> Application Services (Auth/Event/Booking)           |
-|                  -> Domain Interfaces (Repositories + Security)         |
-|                  -> Infrastructure (Prisma ORM + Bcrypt + JWT)          |
-+------------------------------------+------------------------------------+
-                                     | Parameterized SQL + $transaction
-                                     v
-+-------------------------------------------------------------------------+
-|                    PostgreSQL Database (Neon Serverless)                |
-|            Models: User (USER | ADMIN), Event, Booking                  |
-+-------------------------------------------------------------------------+
+```mermaid
+flowchart TB
+  Client["React 18 SPA (Vite + Tailwind CSS v4)\nContext (Auth / Theme) • Domain Rules • Fetch JWT Client"]
+  Router["Vercel Routing / Vite Proxy\n/* -> SPA Bundle | /api/* -> Express REST API"]
+  Pres["Presentation Layer\nRoutes -> Auth & RBAC Middleware -> Zod -> Controllers -> ErrorHandler"]
+  App["Application Services\nAuthService • EventService • BookingService"]
+  Dom["Domain Layer (SOLID / DIP)\nEntities • DomainError Hierarchy • Repository & Security Interfaces"]
+  Infra["Infrastructure Layer\nPrisma Repositories ($transaction) • BcryptPasswordHasher • JwtTokenService"]
+  DB[("Neon Serverless PostgreSQL\nusers • events • bookings")]
+
+  Client -->|"HTTPS / JSON + Bearer JWT"| Router
+  Router --> Pres
+  Pres --> App
+  App --> Dom
+  App --> Infra
+  Infra -->|"Parameterized SQL"| DB
 ```
 
 ### Key Design Guarantees
-- **Atomic Concurrency & Data Integrity:** Booking tickets (`POST /api/events/:id/book`) and cancelling bookings (`POST /api/bookings/:id/cancel`) execute inside Prisma `$transaction` boundaries with conditional row checks (`seatsAvailable >= tickets`, `dateTime > NOW()`, `status = 'CONFIRMED'`), preventing overbooking and double cancellations under concurrent requests.
-- **Price Snapshot:** Confirmed bookings store `totalPrice` at booking time so later admin price updates never alter historical receipts.
-- **Strict Validation & RBAC:** Zod validates payloads at HTTP boundaries, `JWT` protects all `/api/events*` and `/api/bookings*` endpoints, registration always creates `USER` accounts, and frontend `EventFormModal` + backend `EventService` reject invalid prices (`<= 0`) or seats (`< 1`).
-- **Default Light Theme + Dark Mode:** Tailwind class-based `.dark` variant ensures the SPA always starts in Light mode regardless of OS settings and switches smoothly via `ThemeContext`.
+- **Atomic Concurrency & Data Integrity:** Booking (`POST /api/events/:id/book`) and cancellation (`POST /api/bookings/:id/cancel`) execute inside Prisma `$transaction` boundaries with conditional row checks (`seatsAvailable >= tickets`, `dateTime > NOW()`, `status = 'CONFIRMED'`), preventing overselling and double cancellation.
+- **Historical Price Snapshot:** Confirmed bookings persist `totalPrice` at booking time so later price edits do not alter past receipts.
+- **Validation, Auth & RBAC:** Zod validates requests at HTTP boundaries; JWT protects `/api/events*` and `/api/bookings*`; registration always assigns `USER`; `EventFormModal` and `EventService` enforce `ticketPrice > 0` and `seatsAvailable >= 1`.
+- **Light-Default Theme:** Tailwind v4 class-based `.dark` variant starts in Light mode regardless of OS settings and toggles cleanly via `ThemeContext`.
 
 ---
 
