@@ -2,6 +2,7 @@
 
 A full-stack **Event Ticket Booking System** built with **Test-Driven Development (Red-Green-Refactor)**, **Clean Architecture**, **SOLID principles**, transactional seat integrity in **PostgreSQL (Prisma ORM)**, and a responsive **React + TypeScript + Tailwind CSS v4** single-page application supporting **Light & Dark themes**.
 
+> **Live Application (Vercel + Neon PostgreSQL):** https://event-ticket-booking-system-three-beige.vercel.app  
 > **Verified Full-Stack Status:** **151 automated tests passing** (`94` backend unit + live Neon PostgreSQL integration tests; `57` frontend unit + component integration tests) plus live desktop & mobile E2E verification.
 
 ---
